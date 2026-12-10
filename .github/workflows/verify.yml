@@ -67,7 +67,7 @@ jobs:
       - name: Install Tesseract for the text recognition check
         # Packages come from the Actions cache after the first run, so a slow mirror rarely matters.
         timeout-minutes: 4
-        uses: awalsh128/cache-apt-pkgs-action@009d70260b0f2e115cfa77447f8bd04c8e797064 # v2.0.0
+        uses: awalsh128/cache-apt-pkgs-action@e229f87d784465340debff6031d8a0debd72b2ee # v2.0.3
         with:
           packages: tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng
           version: '1'
