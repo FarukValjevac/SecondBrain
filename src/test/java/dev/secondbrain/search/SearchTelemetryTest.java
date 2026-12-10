@@ -53,7 +53,10 @@ class SearchTelemetryTest {
     private SearchTelemetry telemetry() {
         observations
                 .observationConfig()
-                .observationHandler(new DefaultMeterObservationHandler(meters));
+                .observationHandler(
+                        DefaultMeterObservationHandler.builder(meters)
+                                .includeActiveObservationLongTaskTimer(true)
+                                .build());
         return new SearchTelemetry(meters, observations);
     }
 
@@ -212,7 +215,10 @@ class SearchTelemetryTest {
             boolean counterFails, CapturedOutput output) {
         observations
                 .observationConfig()
-                .observationHandler(new DefaultMeterObservationHandler(meters));
+                .observationHandler(
+                        DefaultMeterObservationHandler.builder(meters)
+                                .includeActiveObservationLongTaskTimer(true)
+                                .build());
         var registry = spy(meters);
         if (counterFails) {
             var counter = mock(Counter.class);

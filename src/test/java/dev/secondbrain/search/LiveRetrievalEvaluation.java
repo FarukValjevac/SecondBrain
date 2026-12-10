@@ -51,7 +51,10 @@ class LiveRetrievalEvaluation {
         var observations = ObservationRegistry.create();
         observations
                 .observationConfig()
-                .observationHandler(new DefaultMeterObservationHandler(meters));
+                .observationHandler(
+                        DefaultMeterObservationHandler.builder(meters)
+                                .includeActiveObservationLongTaskTimer(true)
+                                .build());
         EvaluationBudget budget = null;
         var emptyUsage = new EvaluationBudget.Usage(0, 0, 0, 0, 0);
         try (var postgres =

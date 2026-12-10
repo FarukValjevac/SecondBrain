@@ -429,7 +429,10 @@ class QuestionAnswerServiceTest {
         var observations = ObservationRegistry.create();
         observations
                 .observationConfig()
-                .observationHandler(new DefaultMeterObservationHandler(meters));
+                .observationHandler(
+                        DefaultMeterObservationHandler.builder(meters)
+                                .includeActiveObservationLongTaskTimer(true)
+                                .build());
         var telemetry = new QuestionTelemetry(meters, observations);
         var tested = new QuestionAnswerService(generation, documents, telemetry);
         var source = match(PRIVATE, OptionalInt.of(3));

@@ -203,7 +203,11 @@ class LiveReleaseEvaluation {
 
     private static ObservationRegistry observations(SimpleMeterRegistry meters) {
         var registry = ObservationRegistry.create();
-        registry.observationConfig().observationHandler(new DefaultMeterObservationHandler(meters));
+        registry.observationConfig()
+                .observationHandler(
+                        DefaultMeterObservationHandler.builder(meters)
+                                .includeActiveObservationLongTaskTimer(true)
+                                .build());
         return registry;
     }
 

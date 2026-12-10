@@ -55,7 +55,10 @@ class EmbeddingTelemetryTest {
     private EmbeddingTelemetry telemetry() {
         observations
                 .observationConfig()
-                .observationHandler(new DefaultMeterObservationHandler(meters));
+                .observationHandler(
+                        DefaultMeterObservationHandler.builder(meters)
+                                .includeActiveObservationLongTaskTimer(true)
+                                .build());
         return new EmbeddingTelemetry(meters, observations);
     }
 

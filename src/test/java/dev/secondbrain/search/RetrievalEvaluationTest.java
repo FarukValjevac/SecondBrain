@@ -43,7 +43,10 @@ class RetrievalEvaluationTest {
         index = ReferenceIndex.prepare(RetrievalReferenceCollection.load());
         observations
                 .observationConfig()
-                .observationHandler(new DefaultMeterObservationHandler(meters));
+                .observationHandler(
+                        DefaultMeterObservationHandler.builder(meters)
+                                .includeActiveObservationLongTaskTimer(true)
+                                .build());
         telemetry = new SearchTelemetry(meters, observations);
     }
 
