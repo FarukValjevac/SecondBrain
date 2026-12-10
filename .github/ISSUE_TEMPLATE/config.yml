@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: How to contribute
+    url: https://github.com/FarukValjevac/SecondBrain/blob/main/CONTRIBUTING.md
+    about: Setup, tests, code rules and good first issues.
+  - name: Report a security problem
+    url: https://github.com/FarukValjevac/SecondBrain/security/advisories/new
+    about: Privately, not as a public issue. See SECURITY.md.
