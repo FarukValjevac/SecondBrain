@@ -188,8 +188,10 @@ class ReleaseQualityGatesTest {
             observations
                     .observationConfig()
                     .observationHandler(
-                            new io.micrometer.core.instrument.observation
-                                    .DefaultMeterObservationHandler(meters));
+                            io.micrometer.core.instrument.observation.DefaultMeterObservationHandler
+                                    .builder(meters)
+                                    .includeActiveObservationLongTaskTimer(true)
+                                    .build());
             var telemetry = new SearchTelemetry(meters, observations);
             var limits = new EvaluationBudget.Limits(22, 8192, 8192);
             var budget =

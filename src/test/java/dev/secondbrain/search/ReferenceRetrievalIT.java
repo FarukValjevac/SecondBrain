@@ -67,7 +67,10 @@ class ReferenceRetrievalIT {
     void seedCompletePublishedReferenceIndexes() throws IOException {
         observations
                 .observationConfig()
-                .observationHandler(new DefaultMeterObservationHandler(meters));
+                .observationHandler(
+                        DefaultMeterObservationHandler.builder(meters)
+                                .includeActiveObservationLongTaskTimer(true)
+                                .build());
     }
 
     @AfterEach

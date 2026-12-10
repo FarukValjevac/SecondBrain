@@ -64,7 +64,10 @@ class CloudflareEmbeddingHttpIT {
     void startOnlyAnIsolatedLoopbackServer() throws IOException {
         observations
                 .observationConfig()
-                .observationHandler(new DefaultMeterObservationHandler(meters));
+                .observationHandler(
+                        DefaultMeterObservationHandler.builder(meters)
+                                .includeActiveObservationLongTaskTimer(true)
+                                .build());
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         serverThreads =
                 new ThreadPoolExecutor(

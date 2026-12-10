@@ -80,7 +80,10 @@ class DocumentTelemetryTest {
     void setUp() {
         observations
                 .observationConfig()
-                .observationHandler(new DefaultMeterObservationHandler(meters))
+                .observationHandler(
+                        DefaultMeterObservationHandler.builder(meters)
+                                .includeActiveObservationLongTaskTimer(true)
+                                .build())
                 .observationHandler(
                         new ObservationHandler<Observation.Context>() {
                             @Override

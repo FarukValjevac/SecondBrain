@@ -61,7 +61,10 @@ class QuestionTelemetryTest {
     private QuestionTelemetry telemetry() {
         observations
                 .observationConfig()
-                .observationHandler(new DefaultMeterObservationHandler(meters));
+                .observationHandler(
+                        DefaultMeterObservationHandler.builder(meters)
+                                .includeActiveObservationLongTaskTimer(true)
+                                .build());
         return new QuestionTelemetry(meters, observations);
     }
 

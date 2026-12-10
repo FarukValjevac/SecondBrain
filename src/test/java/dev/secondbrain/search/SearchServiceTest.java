@@ -68,7 +68,10 @@ class SearchServiceTest {
             var observations = ObservationRegistry.create();
             observations
                     .observationConfig()
-                    .observationHandler(new DefaultMeterObservationHandler(meters));
+                    .observationHandler(
+                            DefaultMeterObservationHandler.builder(meters)
+                                    .includeActiveObservationLongTaskTimer(true)
+                                    .build());
             var measured =
                     new SearchService(
                             embedding,
