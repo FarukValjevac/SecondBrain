@@ -16,7 +16,6 @@ import java.util.OptionalInt;
 import java.util.UUID;
 
 final class JdbcExtractedTextRepository {
-    private static final int LINE_BATCH_SIZE = 100;
     private static final int TRANSACTION_TIMEOUT_SECONDS = 10;
 
     private final JdbcTemplate jdbc;
@@ -46,14 +45,14 @@ final class JdbcExtractedTextRepository {
                                 statement.setLong(2, text.processingVersion());
                                 statement.setTimestamp(3, Timestamp.from(text.extractedAt()));
                             });
-                    jdbc.batchUpdate(
+                    JdbcBatches.insertAll(
+                            jdbc,
                             """
                     INSERT INTO document_text_lines
                         (document_id, processing_version, line_number, line_text, page_number)
                     VALUES (?, ?, ?, ?, ?)
                     """,
                             text.lines(),
-                            LINE_BATCH_SIZE,
                             (statement, line) -> {
                                 statement.setObject(1, text.documentId());
                                 statement.setLong(2, text.processingVersion());
