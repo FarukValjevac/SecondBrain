@@ -36,7 +36,7 @@ jobs:
 
       - name: Unit tests, formatting and package
         # No Docker needed; integration tests run in the parallel job below.
-        run: ./mvnw --batch-mode --no-transfer-progress verify -Dit.test=NONE -Dit.failIfNoSpecifiedTests=false -Dtest.forkCount=2
+        run: ./mvnw --batch-mode --no-transfer-progress verify -DskipITs -Dtest.forkCount=2
 
       - name: Keep test reports
         if: failure()
