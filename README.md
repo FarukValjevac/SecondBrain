@@ -85,6 +85,10 @@ For automatic development restarts and HTML/CSS refreshes, start with `./mvnw -P
 
 `test` runs the fast suite without Docker. `verify` also runs PostgreSQL integration tests, including the example workflow from an empty database with deterministic providers, packages the application, and checks formatting; it requires a running Docker engine but no Cloudflare credentials. Locally, test classes run one at a time. CI runs unit and integration tests as two parallel jobs, each with several JVMs (each integration JVM with its own PostgreSQL container); on a Mac, Docker Desktop's small VM gains little from parallel JVMs, so use `-Dtest.forkCount=2 -Dit.forkCount=3` locally only on an otherwise idle machine.
 
+## Contributing
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests and how to pick an issue. Issues open to everyone are labelled [`contributions welcome`](https://github.com/FarukValjevac/SecondBrain/labels/contributions%20welcome); small ones also carry [`good first issue`](https://github.com/FarukValjevac/SecondBrain/labels/good%20first%20issue). Security problems go through private reporting: see [SECURITY.md](SECURITY.md).
+
 ## Backup and restore
 
 Back up the whole library (database and stored originals) into one dated archive under `./backups` (ignored by Git; keep it private):

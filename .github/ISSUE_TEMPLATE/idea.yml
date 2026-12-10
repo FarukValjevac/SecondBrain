@@ -1,0 +1,17 @@
+name: Idea
+description: Something SecondBrain should do that it does not do yet.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What goes wrong today, or what you have to do by hand.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What SecondBrain should do
+    validations:
+      required: true
