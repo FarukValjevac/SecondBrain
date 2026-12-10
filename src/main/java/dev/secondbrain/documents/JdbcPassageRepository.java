@@ -73,7 +73,8 @@ final class JdbcPassageRepository {
                                 }
                                 return false;
                             }
-                            jdbc.batchUpdate(
+                            JdbcBatches.insertAll(
+                                    jdbc,
                                     """
                     INSERT INTO document_passages
                         (passage_id, document_id, indexing_version, sequence_number, passage_text,
@@ -81,7 +82,6 @@ final class JdbcPassageRepository {
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                                     passages,
-                                    100,
                                     (statement, passage) -> {
                                         statement.setObject(1, passage.passageId());
                                         statement.setObject(2, passage.documentId());
