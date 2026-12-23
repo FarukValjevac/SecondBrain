@@ -8,6 +8,7 @@ on:
     types: [completed]
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
 
@@ -31,3 +32,5 @@ jobs:
             -q '.[] | select(.author.login == "app/dependabot") | .number')
           [ -n "$PR" ] || { echo "no open Dependabot pull request for $BRANCH"; exit 0; }
           gh pr merge "$PR" -R "$REPO" --squash --delete-branch --match-head-commit "$SHA"
+          # A push made with GITHUB_TOKEN starts no workflows, so verify the merged main explicitly.
+          gh workflow run verify.yml -R "$REPO" --ref main
