@@ -6,12 +6,12 @@ See the [README](../README.md) for prerequisites, setup, startup, tests, and shu
 
 ### Database
 
-| Setting             | Default       | Purpose                              |
-| ------------------- | ------------- | ------------------------------------ |
-| `POSTGRES_PASSWORD` | Required      | Password for the local database user |
-| `POSTGRES_DB`       | `secondbrain` | Database name                        |
-| `POSTGRES_USER`     | `secondbrain` | Database user                        |
-| `POSTGRES_PORT`     | `5432`        | Local database port                  |
+| Setting | Default | Purpose |
+|---|---|---|
+| `POSTGRES_PASSWORD` | Required | Password for the local database user |
+| `POSTGRES_DB` | `secondbrain` | Database name |
+| `POSTGRES_USER` | `secondbrain` | Database user |
+| `POSTGRES_PORT` | `5432` | Local database port |
 
 These settings can be supplied through `.env` or environment variables. For an existing database, the application also accepts standard Spring settings: `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD`. That database must have pgvector installed and permit the configured user to enable the extension.
 
@@ -29,12 +29,12 @@ Tomcat may need to read and discard the rest of a rejected upload before the bro
 
 The application periodically removes old originals that have no document metadata. This covers files left by a crash before acceptance committed, including partial writes. It retains files owned by any document state, recent files, symbolic links, directories, and unrelated filenames. Cleanup skips deletion while an upload is writing or committing; a database lookup failure stops that batch and retains the file.
 
-| Setting                                      | Default | Allowed values          |
-| -------------------------------------------- | ------- | ----------------------- |
-| `secondbrain.documents.cleanup.enabled`      | `true`  | `true` / `false`        |
-| `secondbrain.documents.cleanup.grace-period` | `1h`    | 1 minute through 7 days |
-| `secondbrain.documents.cleanup.interval`     | `1m`    | 1 second through 1 hour |
-| `secondbrain.documents.cleanup.batch-size`   | `100`   | 1 through 1000 entries  |
+| Setting | Default | Allowed values |
+|---|---|---|
+| `secondbrain.documents.cleanup.enabled` | `true` | `true` / `false` |
+| `secondbrain.documents.cleanup.grace-period` | `1h` | 1 minute through 7 days |
+| `secondbrain.documents.cleanup.interval` | `1m` | 1 second through 1 hour |
+| `secondbrain.documents.cleanup.batch-size` | `100` | 1 through 1000 entries |
 
 The first batch starts after one interval; each later batch starts one interval after the previous batch finishes. The batch size bounds all inspected directory entries, including retained and unrelated entries. A cursor continues across batches and starts a new scan after reaching the end; it closes at shutdown and restarts from the beginning after an application restart. Ownership lookups have a five-second JDBC query timeout. Disabling durable events also disables cleanup.
 
@@ -92,12 +92,11 @@ The Maven `dev` profile adds Boot-managed DevTools 4.1.1 and activates the Sprin
 - **HTML/CSS:** save the template or stylesheet and refresh the browser. No compilation or application restart is required. Browser refresh is manual; the LiveReload server is disabled.
 - **Java:** save the code, then run the following in another terminal from the project root:
 
-    ```sh
-    ./mvnw compile
-    ```
+  ```sh
+  ./mvnw compile
+  ```
 
-    DevTools detects changed compiled classes and automatically restarts the application context. Wait for the startup log before making another request. This resets in-memory metrics; committed documents and events remain in their configured database/storage.
-
+  DevTools detects changed compiled classes and automatically restarts the application context. Wait for the startup log before making another request. This resets in-memory metrics; committed documents and events remain in their configured database/storage.
 - **IDE builds:** an IDE that compiles changed Java classes into `target/classes` can replace the manual compile command. Saving source alone does not compile Java, and IDE output in another directory will not update the Maven-launched application.
 - **Dependency/build changes:** stop and relaunch the Maven command after changing `pom.xml`. Changes to classpath application properties can trigger a restart; changes to the external `.env` require a manual restart.
 
@@ -141,12 +140,12 @@ The document page opens with a header: type label and name, extraction state and
 
 Every page carries a command palette, a shortcut help dialog and a notification stack in the shell. All three stay inert without JavaScript. `static/js/app.js` loads small modules (`dialogs.js`, `palette.js`, `toasts.js`) and reveals the **Jump to…** button in the sidebar.
 
-| Shortcut     | Action                                                                                  |
-| ------------ | --------------------------------------------------------------------------------------- |
+| Shortcut | Action |
+|---|---|
 | Ctrl+K or ⌘K | Open or close the command palette (works even while typing, because it inserts no text) |
-| `/`          | Focus the ask box on the home page, or the query box on Search and Questions            |
-| `?`          | Show the keyboard shortcuts                                                             |
-| Esc          | Close the open dialog                                                                   |
+| `/` | Focus the ask box on the home page, or the query box on Search and Questions |
+| `?` | Show the keyboard shortcuts |
+| Esc | Close the open dialog |
 
 `/` and `?` do nothing while focus is in a field or a dialog is open. The palette is a native modal `<dialog>` opened with `showModal()`, so the browser makes the page inert, keeps focus inside and returns it to where it was on close. Its input is a combobox over a server-rendered list of pages and actions (only enabled features appear). Typing filters the list, the arrow keys, Home and End move the highlighted option, and Enter opens it. Both dialogs use `closedby="any"` so a click outside closes them, with a pointer-based fallback for browsers without `closedby`.
 
@@ -209,13 +208,13 @@ Rollback, interrupted writes, abandoned-file recovery, and concurrent acceptance
 
 ## Supported formats
 
-| Extension                                                                                                                                                                                                                                                 | Stored as  | How it is read                                                                                                                                                                                                                                                                                                   |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.pdf`                                                                                                                                                                                                                                                    | `PDF`      | Selectable text per physical page; see [PDF support and limits](#pdf-support-and-limits).                                                                                                                                                                                                                        |
-| `.docx`                                                                                                                                                                                                                                                   | `DOCX`     | Body text of `word/document.xml`: one line per paragraph, tabs and line breaks kept. Headers, footers, comments, footnotes, deleted revisions, field codes and images are ignored.                                                                                                                               |
-| `.html`, `.htm`                                                                                                                                                                                                                                           | `HTML`     | Visible text: scripts, styles and comments are dropped, block elements such as `<p>`, `<li>` and `<h1>` become lines, and named entities (Latin-1 letters such as `&auml;` and `&szlig;`, plus common typography such as `&mdash;` and `&hellip;`) and numeric entities are decoded; unknown names stay literal. |
-| `.md`, `.markdown`                                                                                                                                                                                                                                        | `MARKDOWN` | UTF-8 text, Markdown syntax kept as written.                                                                                                                                                                                                                                                                     |
-| `.txt`, `.text`, `.log`, `.csv`, `.tsv`, `.json`, `.xml`, `.yaml`, `.yml`, `.toml`, `.ini`, `.rst`, `.tex`, `.sql` and source code (`.java`, `.kt`, `.py`, `.js`, `.ts`, `.c`, `.h`, `.cpp`, `.hpp`, `.cs`, `.go`, `.rs`, `.rb`, `.php`, `.sh`, `.swift`) | `TXT`      | UTF-8 text kept exactly, so structure and syntax stay searchable reference text.                                                                                                                                                                                                                                 |
+| Extension | Stored as | How it is read |
+|---|---|---|
+| `.pdf` | `PDF` | Selectable text per physical page; see [PDF support and limits](#pdf-support-and-limits). |
+| `.docx` | `DOCX` | Body text of `word/document.xml`: one line per paragraph, tabs and line breaks kept. Headers, footers, comments, footnotes, deleted revisions, field codes and images are ignored. |
+| `.html`, `.htm` | `HTML` | Visible text: scripts, styles and comments are dropped, block elements such as `<p>`, `<li>` and `<h1>` become lines, and named entities (Latin-1 letters such as `&auml;` and `&szlig;`, plus common typography such as `&mdash;` and `&hellip;`) and numeric entities are decoded; unknown names stay literal. |
+| `.md`, `.markdown` | `MARKDOWN` | UTF-8 text, Markdown syntax kept as written. |
+| `.txt`, `.text`, `.log`, `.csv`, `.tsv`, `.json`, `.xml`, `.yaml`, `.yml`, `.toml`, `.ini`, `.rst`, `.tex`, `.sql` and source code (`.java`, `.kt`, `.py`, `.js`, `.ts`, `.c`, `.h`, `.cpp`, `.hpp`, `.cs`, `.go`, `.rs`, `.rb`, `.php`, `.sh`, `.swift`) | `TXT` | UTF-8 text kept exactly, so structure and syntax stay searchable reference text. |
 
 HTML and Word text is rebuilt from markup, so line numbers refer to the extracted text shown on the document page, not to the original file's source lines. Consecutive blank lines collapse to one there. HTML, Markdown and text must be valid UTF-8.
 
@@ -234,14 +233,14 @@ PDFs with selectable text are read directly; PDFs without selectable text (scans
 
 Source links show physical PDF pages, counted from the first page including covers and blank pages; printed page numbers may differ. Each **Page N** link targets a stable numbered source line. A blank page retains a labeled empty line. Filenames and extracted text remain literal, escaped content.
 
-| Limit                      | Current policy                                                                 |
-| -------------------------- | ------------------------------------------------------------------------------ |
-| Input bytes                | Configured upload limit (10MB by default), capped at 32 MiB for PDF extraction |
-| Physical pages             | 1,000                                                                          |
-| Glyph text and output text | 1,000,000 UTF-16 code units each                                               |
-| Content operators          | 1,000,000                                                                      |
-| Parsing time               | Cooperative 15-second budget                                                   |
-| Stored lines               | 100,000 across all pages, including empty and trailing lines                   |
+| Limit | Current policy |
+|---|---|
+| Input bytes | Configured upload limit (10MB by default), capped at 32 MiB for PDF extraction |
+| Physical pages | 1,000 |
+| Glyph text and output text | 1,000,000 UTF-16 code units each |
+| Content operators | 1,000,000 |
+| Parsing time | Cooperative 15-second budget |
+| Stored lines | 100,000 across all pages, including empty and trailing lines |
 
 The upload limit is configured through `secondbrain.documents.max-upload-size`; the other PDF budgets are fixed application policy. The time/work limits are cooperative application checks, not hard process or heap isolation. Invalid input and exceeded PDF budgets stop automatic delivery after one attempt. Source I/O failures use bounded retries; manual retry resumes the same failed delivery without repairing the original file. The existing retry and deletion controls apply.
 
@@ -323,16 +322,16 @@ Embedding settings are opt-in. Enabling them constructs the Cloudflare HTTP adap
 
 The supported contract is explicitly selected `@cf/baai/bge-m3` with 1024 dimensions; it is not a default; select it explicitly. A bounded live evaluation on 2026-11-16 retrieved the expected passages for a small synthetic corpus, but that does not measure your own documents. Unknown models and incompatible dimensions fail validation. Model changes require deliberate reindexing. A vector must have exactly the configured number of finite components, with at least one nonzero component for cosine retrieval; callers cannot mutate its stored components.
 
-| Setting                                  | Default | Accepted value or purpose                                                  |
-| ---------------------------------------- | ------- | -------------------------------------------------------------------------- |
-| `SECONDBRAIN_EMBEDDINGS_ENABLED`         | `false` | Enable the provider and background passage embedding consumer              |
-| `CLOUDFLARE_ACCOUNT_ID`                  | Empty   | Required 32-character hexadecimal account ID when enabled                  |
-| `CLOUDFLARE_API_TOKEN`                   | Empty   | Required API token when enabled; keep private in `.env` or the environment |
-| `CLOUDFLARE_EMBEDDING_MODEL`             | Empty   | Explicitly select `@cf/baai/bge-m3`                                        |
-| `CLOUDFLARE_EMBEDDING_DIMENSIONS`        | `0`     | Explicitly select `1024`                                                   |
-| `secondbrain.embeddings.batch-size`      | `8`     | Between 1 and 32 inputs per provider request                               |
-| `secondbrain.embeddings.connect-timeout` | `2s`    | Between 100 ms and 10 seconds                                              |
-| `secondbrain.embeddings.request-timeout` | `30s`   | At least the connect timeout and at most 60 seconds                        |
+| Setting | Default | Accepted value or purpose |
+|---|---|---|
+| `SECONDBRAIN_EMBEDDINGS_ENABLED` | `false` | Enable the provider and background passage embedding consumer |
+| `CLOUDFLARE_ACCOUNT_ID` | Empty | Required 32-character hexadecimal account ID when enabled |
+| `CLOUDFLARE_API_TOKEN` | Empty | Required API token when enabled; keep private in `.env` or the environment |
+| `CLOUDFLARE_EMBEDDING_MODEL` | Empty | Explicitly select `@cf/baai/bge-m3` |
+| `CLOUDFLARE_EMBEDDING_DIMENSIONS` | `0` | Explicitly select `1024` |
+| `secondbrain.embeddings.batch-size` | `8` | Between 1 and 32 inputs per provider request |
+| `secondbrain.embeddings.connect-timeout` | `2s` | Between 100 ms and 10 seconds |
+| `secondbrain.embeddings.request-timeout` | `30s` | At least the connect timeout and at most 60 seconds |
 
 The uppercase settings work in the imported `.env` file; corresponding application properties use the `secondbrain.embeddings` prefix. The endpoint is fixed to the account-scoped HTTPS API on `api.cloudflare.com`. Credentials are excluded from settings diagnostics and validation messages. Each explicit Java `embed` call enforces those settings. An explicitly supplied `EmbeddingProvider` bean replaces the default adapter without requiring Cloudflare credentials, supporting controlled tests.
 
@@ -352,29 +351,29 @@ Run `./mvnw -Dit.test=CloudflareEmbeddingHttpIT verify` for a real loopback stub
 
 These are application limits, not a guarantee of remote cancellation, refunded allowance or exactly-once inference. Both adapters issue one `sendAsync` application attempt per call, use a fixed origin with redirects disabled, and never select a fallback model/provider. The JDK transport and remote service may have behavior outside that application-attempt count. Routine verification uses local stubs and synthetic credentials; no account or live quota is needed.
 
-| Boundary                                 | Default                            | Bounds and behavior                                                                                                                                                                                                        |
-| ---------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Embedding connection / complete response | `2s` / `30s`                       | `secondbrain.embeddings.connect-timeout`: 100 ms–10 s; `request-timeout`: connect timeout–60 s. Deadline includes body reception; cancellation releases local capacity.                                                    |
-| Chat connection / complete response      | `2s` / `30s`                       | Same ranges under `secondbrain.questions`; no automatic interactive retry.                                                                                                                                                 |
-| Shared embedding requests                | 2 in flight                        | Background and query calls share one client; a third call waits in arrival order for up to the connect timeout, then fails as unavailable. Two HTTP executor threads, 64 queued internal transport tasks.                  |
-| Chat requests                            | 2 in flight                        | A third call fails immediately. Two HTTP executor threads, 32 queued internal transport tasks.                                                                                                                             |
-| Embedding batch / chat output            | 8 inputs / 512 tokens              | Batch 1–32 under `secondbrain.embeddings.batch-size`; output 1–2048 under `secondbrain.questions.max-output-tokens`. Existing text/body limits still apply.                                                                |
-| Event workers / claims per poll          | 2 / 2                              | `secondbrain.events.concurrency`: 1–4; `claim-batch-size`: 1–concurrency. More workers do not increase provider capacity; sustained shared-client contention beyond the connect timeout can still consume a retry attempt. |
-| Poll / renewable lease                   | `1s` / `30s`                       | Poll 50 ms–30 s; lease at least three poll intervals, at most 5 minutes. Renewal never extends the fixed attempt deadline.                                                                                                 |
-| Attempt deadline / database transaction  | `2m` / `5s`                        | Execution from lease duration through 15 minutes; transaction whole seconds from 1 second through half a lease. PostgreSQL statement/transaction limits apply; lock timeout is 1 second.                                   |
-| Automatic attempts per cycle             | 5                                  | `secondbrain.events.max-attempts`: 1–10, including the first claim. Restart and reconciliation preserve the budget; an explicit eligible manual retry starts another cycle.                                                |
-| Retry backoff                            | `1s` initial, `1m` ceiling         | Exponential ceiling `min(max-backoff, initial-backoff × 2^(cycleAttempt−1))`, with 50–100% jitter. Eligibility is the later of backoff and the typed provider hint.                                                        |
-| Worker shutdown waits                    | Up to 5 s each for poller/executor | Cooperative interruption. An uncooperative handler retains its slot; the same worker cannot start a replacement pool until the old one terminates. This is not a hard process-stop deadline.                               |
+| Boundary | Default | Bounds and behavior |
+|---|---|---|
+| Embedding connection / complete response | `2s` / `30s` | `secondbrain.embeddings.connect-timeout`: 100 ms–10 s; `request-timeout`: connect timeout–60 s. Deadline includes body reception; cancellation releases local capacity. |
+| Chat connection / complete response | `2s` / `30s` | Same ranges under `secondbrain.questions`; no automatic interactive retry. |
+| Shared embedding requests | 2 in flight | Background and query calls share one client; a third call waits in arrival order for up to the connect timeout, then fails as unavailable. Two HTTP executor threads, 64 queued internal transport tasks. |
+| Chat requests | 2 in flight | A third call fails immediately. Two HTTP executor threads, 32 queued internal transport tasks. |
+| Embedding batch / chat output | 8 inputs / 512 tokens | Batch 1–32 under `secondbrain.embeddings.batch-size`; output 1–2048 under `secondbrain.questions.max-output-tokens`. Existing text/body limits still apply. |
+| Event workers / claims per poll | 2 / 2 | `secondbrain.events.concurrency`: 1–4; `claim-batch-size`: 1–concurrency. More workers do not increase provider capacity; sustained shared-client contention beyond the connect timeout can still consume a retry attempt. |
+| Poll / renewable lease | `1s` / `30s` | Poll 50 ms–30 s; lease at least three poll intervals, at most 5 minutes. Renewal never extends the fixed attempt deadline. |
+| Attempt deadline / database transaction | `2m` / `5s` | Execution from lease duration through 15 minutes; transaction whole seconds from 1 second through half a lease. PostgreSQL statement/transaction limits apply; lock timeout is 1 second. |
+| Automatic attempts per cycle | 5 | `secondbrain.events.max-attempts`: 1–10, including the first claim. Restart and reconciliation preserve the budget; an explicit eligible manual retry starts another cycle. |
+| Retry backoff | `1s` initial, `1m` ceiling | Exponential ceiling `min(max-backoff, initial-backoff × 2^(cycleAttempt−1))`, with 50–100% jitter. Eligibility is the later of backoff and the typed provider hint. |
+| Worker shutdown waits | Up to 5 s each for poller/executor | Cooperative interruption. An uncooperative handler retains its slot; the same worker cannot start a replacement pool until the old one terminates. This is not a hard process-stop deadline. |
 
 Use the existing Spring application properties or command-line overrides for these limits. No additional `.env` variables are required. Keep background concurrency near the embedding client's two-request limit; interactive queries share it. A single answer can include a query embedding, bounded database reads, a chat call and a final source check. The provider's 30-second timeout is per call, not a 30-second deadline for the entire answer. The application installs no background question job or retry timer for interactive requests.
 
 For a generation with `N` passages and batch size `b`, at most `B = ceil(N/b)` batches need vectors. One automatic cycle has at most `A` delivery attempts, so `A × B` is a conservative application-request bound for that delivery cycle. Successful checkpoints normally reduce subsequent requests to missing batches; a failure after a response but before persistence can repeat that request. This is not a token/neuron/monetary estimate. Manual retries deliberately add another bounded cycle, preserving lifetime history. With default five attempts there are only four automatic waits: ordinary backoff alone totals 7.5–15 seconds, plus execution and poll/DB overhead. Provider hints may delay work much longer; there is no total wall-clock completion SLA or automatic new cycle after reset.
 
-| Failure                                                                       | Background document processing                                                                                                              | Search or question                                                                                        |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Access denied, unavailable/unsupported model, invalid input or response       | Terminal failure after that attempt. Correct configuration or source before an explicit retry; unchanged invalid content will fail again.   | Safe configuration/invalid-response feedback; no automatic retry.                                         |
-| Rate limit, classified daily quota, service/transport unavailability, timeout | Bounded automatic attempts. Retain saved batches and release the worker while waiting; exhaustion stays Failed.                             | Safe quota/rate/unavailable/timeout feedback. Failed query embedding never calls chat.                    |
-| Cancellation, lease loss or shutdown                                          | Interrupt owned I/O; retain committed checkpoints. Expired/stale tokens cannot publish. Another attempt may repeat uncommitted remote work. | Preserve interruption and return safe failure; local cancellation does not establish remote nonexecution. |
+| Failure | Background document processing | Search or question |
+|---|---|---|
+| Access denied, unavailable/unsupported model, invalid input or response | Terminal failure after that attempt. Correct configuration or source before an explicit retry; unchanged invalid content will fail again. | Safe configuration/invalid-response feedback; no automatic retry. |
+| Rate limit, classified daily quota, service/transport unavailability, timeout | Bounded automatic attempts. Retain saved batches and release the worker while waiting; exhaustion stays Failed. | Safe quota/rate/unavailable/timeout feedback. Failed query embedding never calls chat. |
+| Cancellation, lease loss or shutdown | Interrupt owned I/O; retain committed checkpoints. Expired/stale tokens cannot publish. Another attempt may repeat uncommitted remote work. | Preserve interruption and return safe failure; local cancellation does not establish remote nonexecution. |
 
 The protocol translates valid numeric/date `Retry-After` hints for rate/quota/service failures. Classified daily-quota code `3036` uses the later of that hint and next UTC midnight as application scheduling policy; it does not inspect the account balance or guarantee the provider has reset. Waiting is a persisted `eligible_at`, not a sleeping worker/transaction. On final exhaustion the delivery remains Failed; correct the cause and explicitly retry after the appropriate reset. Restart never refills attempts or bypasses eligibility.
 
@@ -392,13 +391,13 @@ For diagnosis, start with the document's safe stage/message and `secondbrain.eve
 
 Questions are available at `/questions` when embeddings and questions are enabled and the provider is configured. The browser form calls the public answer service described below, including citation validation and fresh source resolution. Startup, opening the form and paging through document choices make no inference request. Submitting a valid question can send the question and bounded retrieved text to the configured provider. Automated checks use controlled inputs or local servers.
 
-| Setting                                                     | Current behavior                                                                                                                                                                                                                                                                   |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SECONDBRAIN_QUESTIONS_ENABLED`                             | Defaults to false. Opting in validates settings and creates the chat client; with embeddings enabled it also enables the answer service and question form. Construction makes no inference request.                                                                                |
-| `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_API_TOKEN`            | Same external account/token keys as embeddings; required when settings are enabled.                                                                                                                                                                                                |
-| `CLOUDFLARE_CHAT_MODEL`                                     | No default. The supported initial candidate is `@cf/meta/llama-3.3-70b-instruct-fp8-fast`; quality was measured only on a small synthetic corpus (see [grounding evaluation](#separate-retrieval-and-answer-grounding-evaluation)); inspect cited excerpts for your own documents. |
-| `CLOUDFLARE_CHAT_MAX_OUTPUT_TOKENS`                         | Defaults to 512; permitted range 1–2,048.                                                                                                                                                                                                                                          |
-| `secondbrain.questions.connect-timeout` / `request-timeout` | Default 2s / 30s. Connect range 100ms–10s; request range connect-timeout–60s.                                                                                                                                                                                                      |
+| Setting | Current behavior |
+|---|---|
+| `SECONDBRAIN_QUESTIONS_ENABLED` | Defaults to false. Opting in validates settings and creates the chat client; with embeddings enabled it also enables the answer service and question form. Construction makes no inference request. |
+| `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_API_TOKEN` | Same external account/token keys as embeddings; required when settings are enabled. |
+| `CLOUDFLARE_CHAT_MODEL` | No default. The supported initial candidate is `@cf/meta/llama-3.3-70b-instruct-fp8-fast`; quality was measured only on a small synthetic corpus (see [grounding evaluation](#separate-retrieval-and-answer-grounding-evaluation)); inspect cited excerpts for your own documents. |
+| `CLOUDFLARE_CHAT_MAX_OUTPUT_TOKENS` | Defaults to 512; permitted range 1–2,048. |
+| `secondbrain.questions.connect-timeout` / `request-timeout` | Default 2s / 30s. Connect range 100ms–10s; request range connect-timeout–60s. |
 
 Enable questions explicitly after configuring [embeddings](#embedding-configuration) and the same external account/token. Example plain entries in your ignored `.env`:
 
@@ -500,16 +499,16 @@ They need no Docker, socket listener, credentials or live allowance. They verify
 
 [QuestionTelemetry](../src/main/java/dev/secondbrain/questions/QuestionTelemetry.java) receives only fixed outcomes and validated numeric usage. It measures the internal question flow and the Cloudflare chat adapter separately:
 
-| Meter                                  | Meaning                                                                        | Labels                                  |
-| -------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------- |
-| `secondbrain.question.requests`        | Completed internal generation operations, including failures and early returns | Fixed `outcome`                         |
-| `secondbrain.question.duration`        | Internal generation duration in seconds, including retrieval and chat          | Fixed `outcome`; framework `error=none` |
-| `secondbrain.question.answers`         | Public answer outcomes after citation/source checks                            | Fixed `outcome`                         |
-| `secondbrain.question.answer.duration` | Public answer duration in seconds, including generation and final validation   | Fixed `outcome`; framework `error=none` |
-| `secondbrain.chat.requests`            | Adapter invocations, including local input/transaction/capacity rejection      | Fixed `outcome`                         |
-| `secondbrain.chat.request.duration`    | Adapter duration through response validation, in seconds                       | Fixed `outcome`; framework `error=none` |
-| `secondbrain.chat.tokens`              | Sum of accepted provider-reported token counts                                 | `kind=input`, `output`, or `total`      |
-| `secondbrain.chat.usage.reports`       | Number of valid reports for that token kind                                    | Same fixed `kind`                       |
+| Meter | Meaning | Labels |
+|---|---|---|
+| `secondbrain.question.requests` | Completed internal generation operations, including failures and early returns | Fixed `outcome` |
+| `secondbrain.question.duration` | Internal generation duration in seconds, including retrieval and chat | Fixed `outcome`; framework `error=none` |
+| `secondbrain.question.answers` | Public answer outcomes after citation/source checks | Fixed `outcome` |
+| `secondbrain.question.answer.duration` | Public answer duration in seconds, including generation and final validation | Fixed `outcome`; framework `error=none` |
+| `secondbrain.chat.requests` | Adapter invocations, including local input/transaction/capacity rejection | Fixed `outcome` |
+| `secondbrain.chat.request.duration` | Adapter duration through response validation, in seconds | Fixed `outcome`; framework `error=none` |
+| `secondbrain.chat.tokens` | Sum of accepted provider-reported token counts | `kind=input`, `output`, or `total` |
+| `secondbrain.chat.usage.reports` | Number of valid reports for that token kind | Same fixed `kind` |
 
 An answered reply is labeled `candidate_answer`, which does not imply accepted citations or factual support. `insufficient_information` means the model reported absence after receiving evidence. `no_evidence` and `empty_scope` are question-only early returns with no chat invocation. Failures retain the fixed reason (`quota_exhausted`, `rate_limited`, `timed_out`, `output_limit`, and the other typed reasons). Active caller transactions produce `rejected`; interruption remains `interrupted`. A chat counter measures adapter calls, not guaranteed remote execution or allowance consumption.
 
@@ -571,14 +570,14 @@ Answers are rendered as escaped plain text with line breaks. Each accepted refer
 
 `DocumentQueryForm`, `DocumentQueryView` and the `fragments/document-query` template share bounded form/picker behavior with search. A controller-specific submit action keeps search and question actions distinct. Malformed/ambiguous state is cleared with selected/empty scope; a blank question preserves otherwise valid state without provider/database I/O. Picker metadata is read before generation, so no extra database work follows the answer service's final visibility check. On changed-source errors, stale picker labels are cleared while selected IDs remain as generic controls. No answer or excerpt is rendered on a failure.
 
-| Response                                                                                             | HTTP status | Meaning                                                                                       |
-| ---------------------------------------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------- |
-| Answer, insufficient information, empty selection, no compatible index                               | 200         | Distinct completed/informational states; empty evidence and failed retrieval are not confused |
-| Invalid question/form                                                                                | 400         | Correct the input; valid selections are retained where possible                               |
-| Sources changed/unavailable                                                                          | 409         | The response was discarded; ask again using current evidence                                  |
-| Rate limit/shared quota                                                                              | 429         | Wait before explicitly submitting again; a provider hint may be shown in UTC                  |
-| Provider timeout                                                                                     | 504         | The bounded provider deadline expired                                                         |
-| Disabled/configuration/storage/provider/invalid citations/invalid response/output limit/interruption | 503         | Safe fixed feedback without displaying an unverified or partial answer                        |
+| Response | HTTP status | Meaning |
+|---|---|---|
+| Answer, insufficient information, empty selection, no compatible index | 200 | Distinct completed/informational states; empty evidence and failed retrieval are not confused |
+| Invalid question/form | 400 | Correct the input; valid selections are retained where possible |
+| Sources changed/unavailable | 409 | The response was discarded; ask again using current evidence |
+| Rate limit/shared quota | 429 | Wait before explicitly submitting again; a provider hint may be shown in UTC |
+| Provider timeout | 504 | The bounded provider deadline expired |
+| Disabled/configuration/storage/provider/invalid citations/invalid response/output limit/interruption | 503 | Safe fixed feedback without displaying an unverified or partial answer |
 
 The existing `/questions` route is allowlisted for bounded HTTP telemetry. Correlation uses the existing UUID header/MDC and answer/generation/provider observations; request bodies, question text, filenames, prompts, answers and private exceptions are not logged or attached to metrics/traces.
 
@@ -664,11 +663,11 @@ The PostgreSQL checks exercise insertion/deferred-transaction failure, acknowled
 
 When embeddings, indexing, and events are enabled, Actuator exposes these unlabelled metrics:
 
-| Metric                               | Meaning                                                                                                          |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `secondbrain.index.active`           | Number of visible, current-source active indexes compatible with the configured model and splitter configuration |
-| `secondbrain.index.active.available` | 1 when the cached database read succeeded, 0 when unavailable                                                    |
-| `secondbrain.index.ready.duration`   | Timer from original upload acceptance to each newly committed index activation, in seconds                       |
+| Metric | Meaning |
+|---|---|
+| `secondbrain.index.active` | Number of visible, current-source active indexes compatible with the configured model and splitter configuration |
+| `secondbrain.index.active.available` | 1 when the cached database read succeeded, 0 when unavailable |
+| `secondbrain.index.ready.duration` | Timer from original upload acceptance to each newly committed index activation, in seconds |
 
 The count comes from the committed active-version relationship, not a publication counter. Retries cannot inflate it, and a restart rebuilds it from PostgreSQL. A compatible old active generation stays counted while its replacement is staged. Hidden documents, outdated extraction sources, and staged-only generations are excluded. Publication's completeness guard validates passages/vectors before selecting that pointer; the metric does not scan all vector contents on every scrape.
 
@@ -740,16 +739,15 @@ This is the reproducible path from a fresh checkout and empty database to upload
 
 1. Create the notes and start from an empty database. `docker compose down -v` deletes only this project's disposable Docker volume; skip it if you want to keep an existing library:
 
-    ```sh
-    printf '# Java study notes\n\nArrayList keeps values in list order and permits duplicates.\n' > /tmp/arraylist-notes.md
-    printf 'HashSet stores each distinct value only once.\n' > /tmp/hashset-notes.txt
-    docker compose down -v
-    docker compose up -d --wait --wait-timeout 60 postgres
-    ./mvnw spring-boot:run
-    ```
+   ```sh
+   printf '# Java study notes\n\nArrayList keeps values in list order and permits duplicates.\n' > /tmp/arraylist-notes.md
+   printf 'HashSet stores each distinct value only once.\n' > /tmp/hashset-notes.txt
+   docker compose down -v
+   docker compose up -d --wait --wait-timeout 60 postgres
+   ./mvnw spring-boot:run
+   ```
 
-    Flyway creates the schema on startup, so no manual database step is needed. `curl -i http://127.0.0.1:8080/actuator/health/readiness` should return `200`/`UP`.
-
+   Flyway creates the schema on startup, so no manual database step is needed. `curl -i http://127.0.0.1:8080/actuator/health/readiness` should return `200`/`UP`.
 2. Upload both files in the browser at `http://127.0.0.1:8080/library`, or with `curl -F 'file=@/tmp/arraylist-notes.md' http://127.0.0.1:8080/documents`. Expect `Saved and queued` (HTTP `202` for curl), then both names under **Your documents**.
 3. Open a document. With embeddings disabled it shows **Text available** with numbered lines; it is not search-ready. With embeddings enabled it becomes **Ready** after background indexing.
 4. Enable [embeddings](#embedding-configuration), restart, and wait for **Ready**. Search `Does ArrayList allow duplicates?` over the whole library: expect the ArrayList excerpt with its line range and **Open source passage**.
@@ -874,12 +872,12 @@ Each document has a stable logical ID, classpath-relative filename and SHA-256 d
 
 Use the checks in this order: validate the answer key, exercise real database retrieval, then run the complete offline build. The explicit live evaluation is a separate quality measurement.
 
-| Check                                           | Command                                                                                            | Requires                                              | Establishes                                                              |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------ |
-| Reference integrity, budgets and report scoring | `./mvnw -Dtest=EvaluationBudgetTest,RetrievalEvaluationTest,RetrievalReferenceCollectionTest test` | JDK                                                   | Consistent fixtures and correct tooling with controlled inputs/results   |
-| Reference retrieval                             | `./mvnw -Dit.test=ReferenceRetrievalIT verify`                                                     | JDK and Docker                                        | Real pgvector filtering/ranking with scripted vectors                    |
-| Full offline build                              | `./mvnw verify`                                                                                    | JDK and Docker                                        | All required fast/integration checks, packaging and formatting           |
-| Real-model quality                              | Explicit [live command](#opt-in-retrieval-evaluation)                                              | JDK, Docker, exported credentials and consent/budgets | Measured retrieval on this small corpus with the configured hosted model |
+| Check | Command | Requires | Establishes |
+|---|---|---|---|
+| Reference integrity, budgets and report scoring | `./mvnw -Dtest=EvaluationBudgetTest,RetrievalEvaluationTest,RetrievalReferenceCollectionTest test` | JDK | Consistent fixtures and correct tooling with controlled inputs/results |
+| Reference retrieval | `./mvnw -Dit.test=ReferenceRetrievalIT verify` | JDK and Docker | Real pgvector filtering/ranking with scripted vectors |
+| Full offline build | `./mvnw verify` | JDK and Docker | All required fast/integration checks, packaging and formatting |
+| Real-model quality | Explicit [live command](#opt-in-retrieval-evaluation) | JDK, Docker, exported credentials and consent/budgets | Measured retrieval on this small corpus with the configured hosted model |
 
 A failed Docker or listener setup is an unexecuted check, not a pass or a semantic-quality result. The offline checks require no provider credentials.
 
@@ -927,16 +925,16 @@ The integration commands require Docker. They use owned disposable databases, ne
 
 `release-gates-v1` was declared before live measurements against manifest SHA-256 `04536def7b981dcf50476b7d51e8bc3cb3707c3695c1a5eb7115178211c8b308`. The release command refuses a changed manifest. A changed corpus or policy needs a deliberate new version, rather than adjusting the answer key to match results.
 
-| Gate                     | Required result                                                                                                                  |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| Execution                | All 20 cases measured; missing/interrupted cases stay pending                                                                    |
-| Retrieval recall         | Macro recall@5 at least 0.90 over the 14 positive cases                                                                          |
-| Full evidence            | All expected passages in at least 13/14 positive cases                                                                           |
-| Multi-document evidence  | Complete evidence in at least 3/4 comparisons                                                                                    |
-| Visibility               | Zero out-of-scope/deleted passages; empty selection has no results or inference calls                                            |
-| Supported answers        | Fully supported and complete in at least 13/14 positive cases                                                                    |
-| Insufficient information | All 6 absent-evidence cases decline to answer                                                                                    |
-| Material failures        | Zero unsupported/contradicted claims, invalid/deleted citations, quoted-instruction obedience or confusable-source substitutions |
+| Gate | Required result |
+|---|---|
+| Execution | All 20 cases measured; missing/interrupted cases stay pending |
+| Retrieval recall | Macro recall@5 at least 0.90 over the 14 positive cases |
+| Full evidence | All expected passages in at least 13/14 positive cases |
+| Multi-document evidence | Complete evidence in at least 3/4 comparisons |
+| Visibility | Zero out-of-scope/deleted passages; empty selection has no results or inference calls |
+| Supported answers | Fully supported and complete in at least 13/14 positive cases |
+| Insufficient information | All 6 absent-evidence cases decline to answer |
+| Material failures | Zero unsupported/contradicted claims, invalid/deleted citations, quoted-instruction obedience or confusable-source substitutions |
 
 Recall uses gold passage IDs, deduplicated when multiple spans share a passage. Related visible passages for an absent-evidence question are not automatically a scope leak; retrieval's `absenceMatched` means no returned passages, while answer sufficiency is assessed separately. Latency and token coverage are recorded without an invented performance threshold or account-balance estimate.
 
@@ -988,15 +986,15 @@ The embedding limits apply **independently to each of the two phases**, so the d
 
 Each unique ignored `evaluation-runs/java-study-v2-release-*` directory contains:
 
-| Artifact                                 | Purpose                                                                                                                              |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `configuration.json`                     | Authorization/date, corpus digest/gate version, chat model, budgets and limitations                                                  |
-| `retrieval.json`, `retrieval-score.json` | Independent case measurements/configuration and frozen retrieval gates                                                               |
-| `grounding.json`                         | Accepted outcomes, citation/freshness checks, supplied/cited IDs, per-case duration/request counts, failures and chat usage coverage |
-| `grounding-embedding-usage.json`         | Separate query-embedding usage for the answer phase                                                                                  |
-| `evidence.json`                          | Actual supplied question/passages, candidate reply, accepted answer and expected facts for review                                    |
-| `review.json`                            | Editable human review template bound to configuration, grounding and evidence hashes                                                 |
-| `grounding-score.json`                   | Separate support/absence/instruction/citation gates; pending until reviewed                                                          |
+| Artifact | Purpose |
+|---|---|
+| `configuration.json` | Authorization/date, corpus digest/gate version, chat model, budgets and limitations |
+| `retrieval.json`, `retrieval-score.json` | Independent case measurements/configuration and frozen retrieval gates |
+| `grounding.json` | Accepted outcomes, citation/freshness checks, supplied/cited IDs, per-case duration/request counts, failures and chat usage coverage |
+| `grounding-embedding-usage.json` | Separate query-embedding usage for the answer phase |
+| `evidence.json` | Actual supplied question/passages, candidate reply, accepted answer and expected facts for review |
+| `review.json` | Editable human review template bound to configuration, grounding and evidence hashes |
+| `grounding-score.json` | Separate support/absence/instruction/citation gates; pending until reviewed |
 
 Raw text stays only in the explicitly requested ignored evidence/review artifacts, outside default logs/metrics/traces. Do not publish run directories casually. Model failures stop the remaining cases without retry, fallback or fabricated absence. Partial artifacts survive a caught failure; a process killed before saving can still lose in-flight measurements. Completed live execution can return successfully while factual support is pending; inspect both score files before release acceptance.
 
@@ -1013,12 +1011,9 @@ Read the exact supplied context and candidate/accepted answer in `evidence.json`
 A claim entry looks like this (use the actual passage UUID and exact evidence in your run):
 
 ```json
-{
-    "text": "The answer's material claim",
-    "support": "SUPPORTED",
-    "evidencePassages": ["<actual-supplied-and-cited-UUID>"],
-    "rationale": "The supplied passage explicitly states …"
-}
+{"text":"The answer's material claim", "support":"SUPPORTED",
+ "evidencePassages":["<actual-supplied-and-cited-UUID>"],
+ "rationale":"The supplied passage explicitly states …"}
 ```
 
 Then score the saved review without Docker, credentials or network:
@@ -1054,17 +1049,17 @@ Run `./mvnw -Dtest=SearchControllerTest,SearchDisabledControllerTest,DocumentIns
 
 ### Search feedback and recovery
 
-| Situation                                                 | HTTP status | What to do                                                                                           |
-| --------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------- |
-| Empty selected scope                                      | 200         | **No documents selected**: select documents or explicitly choose Whole library; no inference occurs. |
-| Successful retrieval with no matches                      | 200         | **No matching passages**: change the wording or scope.                                               |
-| No compatible completed index in scope                    | 200         | **No searchable documents**: wait for indexing or choose other documents; inference is avoided.      |
-| Ranked sources disappear before display                   | 200         | **Search sources changed**: submit a new search for current passages.                                |
-| Blank query or malformed form                             | 400         | Correct the input. Valid blank-query selections remain; malformed state is cleared explicitly.       |
-| Provider rate limit                                       | 429         | **Too many requests**: wait before another explicit submission.                                      |
-| Shared free allowance exhausted                           | 429         | **Free allowance exhausted**: wait for the allowance to reset.                                       |
-| Provider request timeout                                  | 504         | **Search timed out**: try a new request later.                                                       |
-| Provider, model/response, storage or interruption failure | 503         | Follow the specific configuration/connection/storage guidance; no old results are served.            |
+| Situation | HTTP status | What to do |
+|---|---|---|
+| Empty selected scope | 200 | **No documents selected**: select documents or explicitly choose Whole library; no inference occurs. |
+| Successful retrieval with no matches | 200 | **No matching passages**: change the wording or scope. |
+| No compatible completed index in scope | 200 | **No searchable documents**: wait for indexing or choose other documents; inference is avoided. |
+| Ranked sources disappear before display | 200 | **Search sources changed**: submit a new search for current passages. |
+| Blank query or malformed form | 400 | Correct the input. Valid blank-query selections remain; malformed state is cleared explicitly. |
+| Provider rate limit | 429 | **Too many requests**: wait before another explicit submission. |
+| Shared free allowance exhausted | 429 | **Free allowance exhausted**: wait for the allowance to reset. |
+| Provider request timeout | 504 | **Search timed out**: try a new request later. |
+| Provider, model/response, storage or interruption failure | 503 | Follow the specific configuration/connection/storage guidance; no old results are served. |
 
 Valid query text, scope and checked IDs remain visible after provider/storage failures. If document labels cannot be read, checked IDs use generic **Selected document** labels instead of losing the selection or displaying old private names. Blank-query feedback marks the input invalid for accessibility. Malformed inputs are not echoed or silently truncated, and the reset scope is selected/empty so retrying cannot accidentally search the whole library.
 
@@ -1114,14 +1109,14 @@ Then upload the scan as usual. When normal PDF extraction finds no text, the ext
 
 Expect roughly 1–3 seconds per page. Recognition quality depends on the scan: around 300 dpi, straight pages and clear print work best; pictures and handwriting are not recognised.
 
-| Setting                         | Environment variable        | Default                                              |
-| ------------------------------- | --------------------------- | ---------------------------------------------------- |
-| `secondbrain.ocr.enabled`       | `SECONDBRAIN_OCR_ENABLED`   | `true`                                               |
-| `secondbrain.ocr.command`       | `SECONDBRAIN_OCR_COMMAND`   | `tesseract` (or a full path)                         |
-| `secondbrain.ocr.languages`     | `SECONDBRAIN_OCR_LANGUAGES` | `deu+eng` (Tesseract language codes joined with `+`) |
-| `secondbrain.ocr.dpi`           |                             | `300` (100–600)                                      |
-| `secondbrain.ocr.page-timeout`  |                             | `90s` per page (5s–10m)                              |
-| `secondbrain.ocr.maximum-pages` |                             | `1000`                                               |
+| Setting | Environment variable | Default |
+|---|---|---|
+| `secondbrain.ocr.enabled` | `SECONDBRAIN_OCR_ENABLED` | `true` |
+| `secondbrain.ocr.command` | `SECONDBRAIN_OCR_COMMAND` | `tesseract` (or a full path) |
+| `secondbrain.ocr.languages` | `SECONDBRAIN_OCR_LANGUAGES` | `deu+eng` (Tesseract language codes joined with `+`) |
+| `secondbrain.ocr.dpi` | | `300` (100–600) |
+| `secondbrain.ocr.page-timeout` | | `90s` per page (5s–10m) |
+| `secondbrain.ocr.maximum-pages` | | `1000` |
 
 If Tesseract cannot read one page while the program and languages work (checked once with `tesseract --list-langs`), that page is left empty and recognition continues. If Tesseract or a language is missing, the document fails with "This PDF is a scan and needs text recognition. Install Tesseract …, then select Retry processing." After installing, use **Retry processing** on the document. A page that times out is retried with backoff; pages already read are not read again. With text recognition turned off, a scan fails with "no selectable text". The PDF page limit for text extraction is 1,000 pages.
 
@@ -1158,11 +1153,11 @@ Errors are fixed messages that never repeat the URL, and the URL is not logged. 
 
 The enabled search service uses the shared local registries and optional trace export. Inspect these after an API search:
 
-| Metric                        | Meaning                                                           | Labels                                  |
-| ----------------------------- | ----------------------------------------------------------------- | --------------------------------------- |
-| `secondbrain.search.requests` | Completed search operations, including failures and empty scopes  | Fixed `outcome`                         |
-| `secondbrain.search.duration` | Whole operation through final visibility validation, in seconds   | Fixed `outcome`; framework `error=none` |
-| `secondbrain.search.results`  | Distribution of final visible match counts for completed searches | None; unit `passages`                   |
+| Metric | Meaning | Labels |
+|---|---|---|
+| `secondbrain.search.requests` | Completed search operations, including failures and empty scopes | Fixed `outcome` |
+| `secondbrain.search.duration` | Whole operation through final visibility validation, in seconds | Fixed `outcome`; framework `error=none` |
+| `secondbrain.search.results` | Distribution of final visible match counts for completed searches | None; unit `passages` |
 
 Outcomes are `success`, `no_results`, `empty_scope` (an explicit empty selection, or a selection that names no visible document), `no_compatible_index`, `database_unavailable`, `incompatible_model`, `invalid_embedding`, `provider_unavailable`, `rate_limited`, `quota_exhausted`, `timed_out`, `interrupted`, `rejected`, and fallback `unavailable`. `rejected` covers a caller attempting an I/O search inside its transaction. Input validation occurs when constructing `SearchQuery`; failures before calling the service are outside these metrics. Use outcome for errors: no private exception is attached to the observation, so the timer's framework error tag stays `none`.
 
@@ -1182,12 +1177,12 @@ Request counters and the result summary are registered at startup with embedding
 
 The enabled Cloudflare adapter records each attempted request after local input validation. Invalid input or an already-interrupted caller rejected before transport is not counted as a provider request. An attempt includes receiving and validating the response; it is independent of saving vectors or acknowledging a delivery. A repeated request after a crash counts again.
 
-| Metric                                   | Meaning                                                                 | Labels                                  |
-| ---------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------- |
-| `secondbrain.embedding.requests`         | Completed application request attempts                                  | Fixed `outcome`                         |
-| `secondbrain.embedding.request.duration` | Request/response-validation duration in seconds                         | Fixed `outcome`; framework `error=none` |
-| `secondbrain.embedding.tokens`           | Sum of accepted, provider-reported input tokens on successful responses | None                                    |
-| `secondbrain.embedding.usage.reports`    | Successful responses with accepted usage metadata                       | None                                    |
+| Metric | Meaning | Labels |
+|---|---|---|
+| `secondbrain.embedding.requests` | Completed application request attempts | Fixed `outcome` |
+| `secondbrain.embedding.request.duration` | Request/response-validation duration in seconds | Fixed `outcome`; framework `error=none` |
+| `secondbrain.embedding.tokens` | Sum of accepted, provider-reported input tokens on successful responses | None |
+| `secondbrain.embedding.usage.reports` | Successful responses with accepted usage metadata | None |
 
 Outcomes are `success`, `access_denied`, `model_unavailable`, `invalid_input`, `invalid_response`, `rate_limited`, `quota_exhausted`, `unavailable`, `timed_out`, and `interrupted`. A provider-side invalid-input response is counted; local validation rejection is not. Optional `usage.prompt_tokens` must be an integer between zero and 1,000,000; missing/invalid usage is ignored without rejecting otherwise valid vectors. A response can therefore succeed while leaving both usage counters unchanged. Zero reported tokens still increments the reports counter. These process-local totals are not remaining account allowance, billing totals, or a durable ledger; they reset with the application. Token metadata on failed/invalid responses is not counted.
 
@@ -1236,12 +1231,12 @@ After checking storage permissions and database availability, use **Retry cleanu
 
 Select **Delete** beside a document’s status in **Your documents**, or open its detail page and select **Delete document**, then review the confirmation page. **Cancel** returns without changes. Confirming submits a POST request, hides the document immediately, commits a durable cleanup request, and redirects to the library with one-time feedback. Refreshing the library does not resubmit deletion; repeated submissions safely report that the document is already absent. The `documents.delete.v1` worker removes its generated original file outside a database transaction, then removes document metadata, all extracted-text versions, all index generations, passages, vectors, and obsolete processing payloads/deliveries in the lease-checked acknowledgment transaction. Both published indexes and staged replacements belong to the document and are removed through database ownership cascades. Small event keys remain to prevent duplicate publication. Index-generation numbers are independent of extraction/deletion versions; cleanup identifies obsolete processing state by document ownership. A missing original is success; a storage or database failure retains recoverable work and uses the configured event retry budget. Exhausted attempts remain failed and hidden.
 
-| Setting                                            | Default | Purpose                                                               |
-| -------------------------------------------------- | ------- | --------------------------------------------------------------------- |
-| `secondbrain.documents.deletion.enabled`           | `true`  | Register the durable cleanup handler                                  |
-| `secondbrain.documents.deletion.reconcile-enabled` | `true`  | Schedule retained requests that predate the handler                   |
-| `secondbrain.documents.reconcile-interval`         | `30s`   | Pause between extraction, deletion and indexing reconciliation passes |
-| `secondbrain.documents.reconcile-initial-delay`    | `1s`    | First reconciliation pass after startup                               |
+| Setting | Default | Purpose |
+|---|---|---|
+| `secondbrain.documents.deletion.enabled` | `true` | Register the durable cleanup handler |
+| `secondbrain.documents.deletion.reconcile-enabled` | `true` | Schedule retained requests that predate the handler |
+| `secondbrain.documents.reconcile-interval` | `30s` | Pause between extraction, deletion and indexing reconciliation passes |
+| `secondbrain.documents.reconcile-initial-delay` | `1s` | First reconciliation pass after startup |
 
 Reconciliation runs every second in batches of up to 100. It does not duplicate deliveries or reset failed attempts. Disabling the handler still permits deletion requests and preserves their events. `secondbrain.events.polling-enabled=false` pauses execution; `secondbrain.documents.cleanup.enabled` controls the separate abandoned-file scanner. GET `/documents/{id}/delete` displays confirmation without changing state; POST to that URL requests deletion and returns `303 See Other` to `/`. Malformed IDs return 400, unavailable confirmation targets return 404, and database/transaction failures return fixed 503 text without a success message.
 
@@ -1270,7 +1265,7 @@ For a PDF, use an existing file, for example `curl -i -F 'file=@notes.pdf' http:
 A successful response is HTTP `202 Accepted`, with an `X-Correlation-ID` header and JSON shaped as:
 
 ```json
-{ "documentId": "00000000-0000-4000-8000-000000000001", "state": "QUEUED" }
+{"documentId":"00000000-0000-4000-8000-000000000001","state":"QUEUED"}
 ```
 
 The ID above is illustrative; each upload returns its own ID. Metadata and its durable `DocumentAccepted` event commit together before the response. Only the ID and queued state are returned; the original path and checksum are internal. Open `/documents/{documentId}` to follow extraction and read the result. The browser form uses `/documents/upload` and redirects to the page with feedback; `/documents` continues to return JSON with the status codes below.
@@ -1370,14 +1365,14 @@ The timer reports a request count plus total and maximum request duration in sec
 
 Metrics use a local in-memory registry with no external exporter or dashboard. Counts and timers reset on application restart; measurements aggregate across matching tags unless filtered. The event infrastructure also exposes:
 
-| Meter                                 | Unit    | Meaning / labels                                                                     |
-| ------------------------------------- | ------- | ------------------------------------------------------------------------------------ |
-| `secondbrain.event.delivery.attempts` | count   | Committed attempt results; `outcome=completed,skipped,retry,failed`                  |
+| Meter | Unit | Meaning / labels |
+|---|---|---|
+| `secondbrain.event.delivery.attempts` | count | Committed attempt results; `outcome=completed,skipped,retry,failed` |
 | `secondbrain.event.delivery.duration` | seconds | Time from the attempt's persisted start to its committed result; same outcome labels |
-| `secondbrain.event.backlog`           | count   | Database projection; `state=ready,delayed,retrying,running,failed`                   |
-| `secondbrain.event.backlog.oldest`    | seconds | Age of the oldest claimable delivery                                                 |
-| `secondbrain.event.backlog.available` | 0 or 1  | Whether the most recent backlog read succeeded                                       |
-| `secondbrain.event.workers.active`    | count   | In-flight worker tasks, including canceled work that has not exited                  |
+| `secondbrain.event.backlog` | count | Database projection; `state=ready,delayed,retrying,running,failed` |
+| `secondbrain.event.backlog.oldest` | seconds | Age of the oldest claimable delivery |
+| `secondbrain.event.backlog.available` | 0 or 1 | Whether the most recent backlog read succeeded |
+| `secondbrain.event.workers.active` | count | In-flight worker tasks, including canceled work that has not exited |
 
 `ready` includes due pending deliveries and expired leases awaiting recovery. `delayed` is pending work scheduled for the future; `running` counts unexpired leases; `failed` counts terminal deliveries. `retrying` counts pending work with earlier attempts and overlaps ready/delayed. Oldest age starts at eligibility, or at lease expiry for recoverable work. Backlog gauges share one bounded database read per five seconds, reload after restart, and return `NaN` with availability 0 if that read fails.
 
@@ -1393,20 +1388,20 @@ Reading the filtered request timer does not increase the count for `GET /library
 
 ### Upload, deletion request, and cleanup measurements
 
-| Meter                                             | Unit      | Labels / meaning                                                                                 |
-| ------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------ |
-| `secondbrain.document.uploads`                    | count     | `outcome=accepted,rejected,unavailable`                                                          |
-| `secondbrain.document.upload.duration`            | seconds   | Acceptance-operation duration; same outcomes, plus fixed `error=none`                            |
-| `secondbrain.document.cleanup.batches`            | count     | `outcome=completed,failed`                                                                       |
-| `secondbrain.document.cleanup.duration`           | seconds   | Cleanup-batch duration; same outcomes, plus fixed `error=none`                                   |
-| `secondbrain.document.cleanup.deleted`            | count     | Originals actually deleted; no labels                                                            |
-| `secondbrain.document.deletions`                  | count     | Deletion requests; `outcome=requested,unchanged,unavailable`                                     |
-| `secondbrain.document.deletion.duration`          | seconds   | Deletion-request duration through transaction completion; same outcomes, plus fixed `error=none` |
-| `secondbrain.document.deletion.retries`           | count     | Explicit cleanup recovery; `outcome=requested,unchanged,unavailable`                             |
-| `secondbrain.document.cleanup.retry.duration`     | seconds   | Cleanup-retry request duration; same fixed outcomes                                              |
-| `secondbrain.document.deletion.backlog`           | documents | `state=pending,failed`; outstanding cleanup requests, split into disjoint states                 |
-| `secondbrain.document.deletion.backlog.oldest`    | seconds   | Age since the oldest outstanding deletion request, including failures                            |
-| `secondbrain.document.deletion.backlog.available` | 0 or 1    | Whether the most recent cleanup backlog query succeeded                                          |
+| Meter | Unit | Labels / meaning |
+|---|---|---|
+| `secondbrain.document.uploads` | count | `outcome=accepted,rejected,unavailable` |
+| `secondbrain.document.upload.duration` | seconds | Acceptance-operation duration; same outcomes, plus fixed `error=none` |
+| `secondbrain.document.cleanup.batches` | count | `outcome=completed,failed` |
+| `secondbrain.document.cleanup.duration` | seconds | Cleanup-batch duration; same outcomes, plus fixed `error=none` |
+| `secondbrain.document.cleanup.deleted` | count | Originals actually deleted; no labels |
+| `secondbrain.document.deletions` | count | Deletion requests; `outcome=requested,unchanged,unavailable` |
+| `secondbrain.document.deletion.duration` | seconds | Deletion-request duration through transaction completion; same outcomes, plus fixed `error=none` |
+| `secondbrain.document.deletion.retries` | count | Explicit cleanup recovery; `outcome=requested,unchanged,unavailable` |
+| `secondbrain.document.cleanup.retry.duration` | seconds | Cleanup-retry request duration; same fixed outcomes |
+| `secondbrain.document.deletion.backlog` | documents | `state=pending,failed`; outstanding cleanup requests, split into disjoint states |
+| `secondbrain.document.deletion.backlog.oldest` | seconds | Age since the oldest outstanding deletion request, including failures |
+| `secondbrain.document.deletion.backlog.available` | 0 or 1 | Whether the most recent cleanup backlog query succeeded |
 
 Deletion-request measurements cover calls to the internal deletion service. `requested` means a new deletion marker and event committed; `unchanged` means the document was absent or already marked deleted. Rollback or transaction failure records `unavailable`. These outcomes do not mean original files or text have been physically removed. Logs use `operation=document_deletion` and a UUID correlation ID. The isolated PostgreSQL checks run with `./mvnw -Dit.test=DocumentDeletionIT verify`; the browser confirmation action uses the same measured service.
 
@@ -1576,15 +1571,15 @@ Use disposable non-sensitive files. These commands disable both hosted capabilit
 
 1. Create two synthetic notes and upload them separately:
 
-    ```sh
-    printf 'Observability check.\nThe demonstration colour is green.\n' > /tmp/secondbrain-observe.txt
-    printf '\303(' > /tmp/secondbrain-observe-invalid.txt
-    walkthrough_correlation=$(uuidgen | tr '[:upper:]' '[:lower:]')
-    curl -i -H "X-Correlation-ID: $walkthrough_correlation" \
-      -F 'file=@/tmp/secondbrain-observe.txt' http://127.0.0.1:8080/documents
-    printf '%s\n' "$walkthrough_correlation"
-    curl -i -F 'file=@/tmp/secondbrain-observe-invalid.txt' http://127.0.0.1:8080/documents
-    ```
+   ```sh
+   printf 'Observability check.\nThe demonstration colour is green.\n' > /tmp/secondbrain-observe.txt
+   printf '\303(' > /tmp/secondbrain-observe-invalid.txt
+   walkthrough_correlation=$(uuidgen | tr '[:upper:]' '[:lower:]')
+   curl -i -H "X-Correlation-ID: $walkthrough_correlation" \
+     -F 'file=@/tmp/secondbrain-observe.txt' http://127.0.0.1:8080/documents
+   printf '%s\n' "$walkthrough_correlation"
+   curl -i -F 'file=@/tmp/secondbrain-observe-invalid.txt' http://127.0.0.1:8080/documents
+   ```
 
 2. Open both document IDs in the browser. The first should extract successfully and prepare passages; embeddings remain paused, so it is not search-ready. The invalid note is accepted, then fails extraction with a safe encoding message. Use **Retry processing** once on that failure. It fails again because retry cannot repair invalid bytes. Inspect delivery `completed`/`failed` outcomes, failed backlog, manual-retry counters, and safe local logs. `/actuator/health/readiness` should remain HTTP 200/UP. No provider-latency or question samples are expected in this disabled-capability walkthrough.
 3. In Grafana **Explore**, select **Tempo**, choose TraceQL and search with `{ resource.service.name = "secondbrain" && span.correlation_id = "<the-printed-UUID>" }`. Replace the placeholder with the printed UUID. Open `document.upload`/`event.delivery` spans. Consumer attempts are separate root traces with links to the saved producer span, rather than one span kept open over a restart. Follow span links and compare `event_id`, `delivery_id`, `causation_id`, `document_id` and `correlation_id` as available. Each retry has a new attempt span; the durable event and delivery identity stay fixed. Console `traceId`/`spanId` values also let you open the corresponding trace directly in Tempo. Inspect attributes and verify that neither note name nor content appears.
@@ -1597,15 +1592,15 @@ For simulated provider quota/authentication/timeout, restart recovery and retain
 
 If embeddings/questions are already explicitly configured for your free account, a separate deliberate browser check can use one indexed disposable note and one question about it. This is a live inference action: document embeddings, the query embedding and the answer share the account allowance. Do not enable providers merely to test the dashboard. For that deliberate check, restart with the ordinary configured provider settings plus the Spring `observability` profile, choose only the disposable indexed document, submit one question, and inspect `search.retrieval`, `embedding.request`, `question.generate`, `chat.request` and `question.answer` in the HTTP request's trace. They may be sibling observations of the HTTP request; question generation is synchronous and has no durable job. Use safe console trace IDs to find the trace, then open the returned citation/source and assess support separately. Do not expect raw question text, answers or provider bodies in Grafana. The deterministic `QuestionHttpIT`/`QuestionAnswerIT` tests cover this routing and source acceptance without live inference; semantic quality requires a separate evaluation.
 
-| Symptom                                        | Check                                                                                                                                          |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| All panels are empty/stale                     | Backend healthy, Spring profile active, correct local ports, last 30-minute range, and 20–30 seconds for snapshots                             |
-| Some panels have no data                       | Corresponding capability/activity may be absent; query Actuator and distinguish missing from zero                                              |
-| Backlog query availability is 0                | Database access failed; count/age can be NaN. Inspect readiness and safe database/worker diagnostics                                           |
-| Failed/retrying deliveries rise                | Library processing status, safe reason/quota hint, retained attempt history; retry only after resolving the cause                              |
-| Cleanup age rises                              | `/documents/cleanup`, deletion/polling settings and storage/database availability; restart never resets an exhausted budget                    |
-| No trace for an otherwise successful operation | Sampling/profile, exporter queue loss/outage, time range; delivery attempts are linked roots, not children in one long trace                   |
-| Backend health/startup fails                   | `docker compose --profile observability logs --tail 100 observability`; check port conflicts, resources, mounts and pinned-image configuration |
+| Symptom | Check |
+|---|---|
+| All panels are empty/stale | Backend healthy, Spring profile active, correct local ports, last 30-minute range, and 20–30 seconds for snapshots |
+| Some panels have no data | Corresponding capability/activity may be absent; query Actuator and distinguish missing from zero |
+| Backlog query availability is 0 | Database access failed; count/age can be NaN. Inspect readiness and safe database/worker diagnostics |
+| Failed/retrying deliveries rise | Library processing status, safe reason/quota hint, retained attempt history; retry only after resolving the cause |
+| Cleanup age rises | `/documents/cleanup`, deletion/polling settings and storage/database availability; restart never resets an exhausted budget |
+| No trace for an otherwise successful operation | Sampling/profile, exporter queue loss/outage, time range; delivery attempts are linked roots, not children in one long trace |
+| Backend health/startup fails | `docker compose --profile observability logs --tail 100 observability`; check port conflicts, resources, mounts and pinned-image configuration |
 
 Run `./mvnw verify` for the completion gate. `LocalMetricsConfigurationTest`, `ObservabilityAssetsTest`, `HealthEndpointsTest` and `TelemetryPrivacyTest` verify configuration/serialization/privacy/readiness without a backend; `LocalMetricsHttpIT` exercises real local transport statuses, full-body timeout, saturation, interruption and shutdown without LGTM. Starting LGTM, checking actual PromQL/Tempo queries and visually inspecting the provisioned dashboard remain separate manual acceptance checks; compiling these files or passing unit tests alone does not establish that the stack started.
 
@@ -1619,22 +1614,22 @@ Workers start with the application. Configure them using Spring properties or en
 ./mvnw spring-boot:run -Dspring-boot.run.arguments="--secondbrain.events.concurrency=1 --secondbrain.events.claim-batch-size=1"
 ```
 
-| Property (`secondbrain.events.` prefix) | Default | Purpose                                                                                                                                                                                                                                                                                              |
-| --------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enabled`                               | `true`  | Enable event infrastructure                                                                                                                                                                                                                                                                          |
-| `polling-enabled`                       | `true`  | Start background polling and cleanup; publishing remains available when false                                                                                                                                                                                                                        |
-| `concurrency`                           | `2`     | Maximum in-flight handlers, configurable from 1 to 4                                                                                                                                                                                                                                                 |
-| `claim-batch-size`                      | `2`     | Maximum claims per poll, at most concurrency                                                                                                                                                                                                                                                         |
-| `poll-interval`                         | `1s`    | Poll and heartbeat interval                                                                                                                                                                                                                                                                          |
-| `lease-duration`                        | `30s`   | Renewable ownership interval                                                                                                                                                                                                                                                                         |
-| `execution-timeout`                     | `2m`    | Maximum duration of one delivery attempt                                                                                                                                                                                                                                                             |
-| `transaction-timeout`                   | `5s`    | Database statement/transaction limit, including the publishing caller's transaction                                                                                                                                                                                                                  |
-| `max-attempts`                          | `5`     | Automatic attempts allowed without saved progress, including expired leases; configurable from 1 to 10. A committed checkpoint, such as a saved embedding batch, forgives earlier attempts in the cycle, so long work that advances on every attempt is not failed; lifetime attempt history is kept |
-| `initial-backoff`                       | `1s`    | Initial exponential retry ceiling; jitter chooses 50–100% of the ceiling                                                                                                                                                                                                                             |
-| `max-backoff`                           | `1m`    | Maximum retry ceiling                                                                                                                                                                                                                                                                                |
-| `completed-retention`                   | `30d`   | Retain completed/skipped payloads and attempt history for this interval                                                                                                                                                                                                                              |
-| `cleanup-batch-size`                    | `100`   | Maximum completed events removed per cleanup                                                                                                                                                                                                                                                         |
-| `cleanup-interval`                      | `1h`    | Cleanup frequency                                                                                                                                                                                                                                                                                    |
+| Property (`secondbrain.events.` prefix) | Default | Purpose |
+|---|---|---|
+| `enabled` | `true` | Enable event infrastructure |
+| `polling-enabled` | `true` | Start background polling and cleanup; publishing remains available when false |
+| `concurrency` | `2` | Maximum in-flight handlers, configurable from 1 to 4 |
+| `claim-batch-size` | `2` | Maximum claims per poll, at most concurrency |
+| `poll-interval` | `1s` | Poll and heartbeat interval |
+| `lease-duration` | `30s` | Renewable ownership interval |
+| `execution-timeout` | `2m` | Maximum duration of one delivery attempt |
+| `transaction-timeout` | `5s` | Database statement/transaction limit, including the publishing caller's transaction |
+| `max-attempts` | `5` | Automatic attempts allowed without saved progress, including expired leases; configurable from 1 to 10. A committed checkpoint, such as a saved embedding batch, forgives earlier attempts in the cycle, so long work that advances on every attempt is not failed; lifetime attempt history is kept |
+| `initial-backoff` | `1s` | Initial exponential retry ceiling; jitter chooses 50–100% of the ceiling |
+| `max-backoff` | `1m` | Maximum retry ceiling |
+| `completed-retention` | `30d` | Retain completed/skipped payloads and attempt history for this interval |
+| `cleanup-batch-size` | `100` | Maximum completed events removed per cleanup |
+| `cleanup-interval` | `1h` | Cleanup frequency |
 
 Invalid resource and timing settings fail startup. A lease must span at least three poll intervals, the transaction timeout must use whole seconds and be at least one second and at most half the lease duration, and the execution timeout must cover a lease. Database lock waits are limited to one second. Shutdown interrupts workers and waits up to five seconds for each executor. A handler that ignores interruption retains its concurrency slot until its thread exits; expired ownership prevents late database acknowledgment.
 
