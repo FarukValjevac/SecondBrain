@@ -568,6 +568,39 @@ class DocumentExtractionIT {
         }
     }
 
+    @Test
+    void storesXlsxTextAndItsFixedFailures() throws Exception {
+        try (var context = start(true, true, true)) {
+            var readable =
+                    upload(
+                            context,
+                            "table.xlsx",
+                            XlsxFixtures.workbook(
+                                    XlsxFixtures.row(XlsxFixtures.inline("One")),
+                                    XlsxFixtures.row(XlsxFixtures.inline("Two"))),
+                            UUID.randomUUID());
+            var corrupt = upload(context, "private.xlsx", new byte[] {7}, UUID.randomUUID());
+            var inspection = context.getBean(DocumentInspectionService.class);
+            awaitState(context, readable, "COMPLETED");
+            assertThat(inspection.find(readable).orElseThrow().lines())
+                    .containsExactly(
+                            new DocumentInspectionService.Line(1, "Sheet: Sheet1"),
+                            new DocumentInspectionService.Line(2, "One"),
+                            new DocumentInspectionService.Line(3, "Sheet: Sheet2"),
+                            new DocumentInspectionService.Line(4, "Two"));
+            assertThat(
+                            context.getBean(OriginalDocumentService.class)
+                                    .find(readable)
+                                    .orElseThrow()
+                                    .kind())
+                    .isEqualTo(OriginalDocumentService.Kind.XLSX);
+            awaitState(context, corrupt, "FAILED");
+            assertThat(inspection.find(corrupt).orElseThrow().message())
+                    .isEqualTo(TextExtractionException.Reason.XLSX_UNREADABLE.message());
+            assertNoText(context, corrupt);
+        }
+    }
+
     private static boolean retry(ConfigurableApplicationContext context, UUID id) {
         var processing = context.getBean(DocumentProcessingService.class);
         var option = processing.read(java.util.Set.of(id)).get(id).retry().orElseThrow();
@@ -707,6 +740,7 @@ class DocumentExtractionIT {
                                     new OdtTextExtractor(policy.maximumUploadBytes()),
                                     new EpubTextExtractor(policy.maximumUploadBytes()),
                                     new PptxTextExtractor(policy.maximumUploadBytes()),
+                                    new XlsxTextExtractor(policy.maximumUploadBytes()),
                                     clock));
             doAnswer(
                             invocation -> {

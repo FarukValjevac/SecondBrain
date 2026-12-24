@@ -2,6 +2,7 @@ package dev.secondbrain.documents;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
@@ -12,7 +13,26 @@ import javax.xml.stream.XMLStreamReader;
  * identifier only; this file says where each part is.
  */
 final class OfficeRelationships {
+    // Office writes the second namespace when it saves as "Strict Open XML".
+    private static final Set<String> REFERENCE =
+            Set.of(
+                    "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
+                    "http://purl.oclc.org/ooxml/officeDocument/relationships");
+
     private OfficeRelationships() {}
+
+    /**
+     * The identifier of the part that the current element of the main file names. Null when it has
+     * none; the part cannot be found then.
+     */
+    static String identifier(XMLStreamReader reader) {
+        // A plain "id" beside it is another number.
+        for (var namespace : REFERENCE) {
+            var identifier = reader.getAttributeValue(namespace, "id");
+            if (identifier != null) return identifier;
+        }
+        return null;
+    }
 
     /**
      * The archive paths by identifier. Targets are relative to the folder of the main file. A

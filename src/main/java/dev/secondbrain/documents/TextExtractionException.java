@@ -49,6 +49,9 @@ final class TextExtractionException extends RuntimeException {
         PPTX_UNREADABLE(
                 "The PowerPoint presentation is corrupt, password-protected or not a .pptx file."
                         + " Save it as .pptx without a password and upload it again."),
+        XLSX_UNREADABLE(
+                "The Excel spreadsheet is corrupt, password-protected or not an .xlsx file."
+                        + " Save it as .xlsx without a password and upload it again."),
         OCR_UNAVAILABLE(
                 "This PDF is a scan and needs text recognition. Install Tesseract with"
                         + " \"brew install tesseract tesseract-lang\", then select Retry processing."),

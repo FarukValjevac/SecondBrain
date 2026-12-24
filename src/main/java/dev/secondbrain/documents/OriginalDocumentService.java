@@ -23,6 +23,7 @@ public final class OriginalDocumentService {
         ODT,
         EPUB,
         PPTX,
+        XLSX,
         HTML,
         MARKDOWN,
         TEXT
@@ -75,6 +76,7 @@ public final class OriginalDocumentService {
                     case ODT -> Kind.ODT;
                     case EPUB -> Kind.EPUB;
                     case PPTX -> Kind.PPTX;
+                    case XLSX -> Kind.XLSX;
                     case HTML -> Kind.HTML;
                     case MARKDOWN -> Kind.MARKDOWN;
                     case TXT -> Kind.TEXT;

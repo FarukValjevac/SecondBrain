@@ -23,6 +23,7 @@ class DocumentUploadPolicyTest {
         assertThat(policy.validate("report.ODT", 1)).isEqualTo(DocumentType.ODT);
         assertThat(policy.validate("book.EPUB", 1)).isEqualTo(DocumentType.EPUB);
         assertThat(policy.validate("slides.PPTX", 1)).isEqualTo(DocumentType.PPTX);
+        assertThat(policy.validate("table.XLSX", 1)).isEqualTo(DocumentType.XLSX);
         assertThat(policy.validate("page.html", 1)).isEqualTo(DocumentType.HTML);
         assertThat(policy.validate("page.htm", 1)).isEqualTo(DocumentType.HTML);
     }
@@ -41,11 +42,12 @@ class DocumentUploadPolicyTest {
         assertRejected("notes.txt", MAXIMUM_BYTES + 1, Reason.FILE_TOO_LARGE);
         assertRejected("notes.exe", 1, Reason.UNSUPPORTED_TYPE);
         assertRejected("notes", 1, Reason.UNSUPPORTED_TYPE);
-        // Legacy binary Word and spreadsheets have no extractor.
+        // Legacy binary Office files have no extractor.
         assertRejected("notes.doc", 1, Reason.UNSUPPORTED_TYPE);
-        assertRejected("table.xlsx", 1, Reason.UNSUPPORTED_TYPE);
+        assertRejected("slides.ppt", 1, Reason.UNSUPPORTED_TYPE);
+        assertRejected("table.xls", 1, Reason.UNSUPPORTED_TYPE);
         assertThat(Reason.UNSUPPORTED_TYPE.message())
-                .contains("Word (.docx)", ".odt", ".epub", ".pptx");
+                .contains("Word (.docx)", ".odt", ".epub", ".pptx", ".xlsx");
     }
 
     @Test
