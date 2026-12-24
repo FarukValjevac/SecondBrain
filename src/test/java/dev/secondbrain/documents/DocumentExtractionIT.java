@@ -536,6 +536,38 @@ class DocumentExtractionIT {
         }
     }
 
+    @Test
+    void storesPptxTextAndItsFixedFailures() throws Exception {
+        try (var context = start(true, true, true)) {
+            var readable =
+                    upload(
+                            context,
+                            "slides.pptx",
+                            PptxFixtures.presentation(
+                                    PptxFixtures.paragraph("One"), PptxFixtures.paragraph("Two")),
+                            UUID.randomUUID());
+            var corrupt = upload(context, "private.pptx", new byte[] {7}, UUID.randomUUID());
+            var inspection = context.getBean(DocumentInspectionService.class);
+            awaitState(context, readable, "COMPLETED");
+            assertThat(inspection.find(readable).orElseThrow().lines())
+                    .containsExactly(
+                            new DocumentInspectionService.Line(1, "Slide 1"),
+                            new DocumentInspectionService.Line(2, "One"),
+                            new DocumentInspectionService.Line(3, "Slide 2"),
+                            new DocumentInspectionService.Line(4, "Two"));
+            assertThat(
+                            context.getBean(OriginalDocumentService.class)
+                                    .find(readable)
+                                    .orElseThrow()
+                                    .kind())
+                    .isEqualTo(OriginalDocumentService.Kind.PPTX);
+            awaitState(context, corrupt, "FAILED");
+            assertThat(inspection.find(corrupt).orElseThrow().message())
+                    .isEqualTo(TextExtractionException.Reason.PPTX_UNREADABLE.message());
+            assertNoText(context, corrupt);
+        }
+    }
+
     private static boolean retry(ConfigurableApplicationContext context, UUID id) {
         var processing = context.getBean(DocumentProcessingService.class);
         var option = processing.read(java.util.Set.of(id)).get(id).retry().orElseThrow();
@@ -674,6 +706,7 @@ class DocumentExtractionIT {
                                     new DocxTextExtractor(policy.maximumUploadBytes()),
                                     new OdtTextExtractor(policy.maximumUploadBytes()),
                                     new EpubTextExtractor(policy.maximumUploadBytes()),
+                                    new PptxTextExtractor(policy.maximumUploadBytes()),
                                     clock));
             doAnswer(
                             invocation -> {

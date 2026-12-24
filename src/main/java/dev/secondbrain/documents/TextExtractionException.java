@@ -46,6 +46,9 @@ final class TextExtractionException extends RuntimeException {
                         + " again and upload it."),
         EPUB_ENCRYPTED(
                 "The EPUB book is copy-protected (DRM). Upload a copy without copy protection."),
+        PPTX_UNREADABLE(
+                "The PowerPoint presentation is corrupt, password-protected or not a .pptx file."
+                        + " Save it as .pptx without a password and upload it again."),
         OCR_UNAVAILABLE(
                 "This PDF is a scan and needs text recognition. Install Tesseract with"
                         + " \"brew install tesseract tesseract-lang\", then select Retry processing."),

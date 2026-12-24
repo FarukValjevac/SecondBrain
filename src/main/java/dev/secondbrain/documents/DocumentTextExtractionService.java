@@ -20,6 +20,7 @@ final class DocumentTextExtractionService {
     private final DocxTextExtractor docxExtractor;
     private final OdtTextExtractor odtExtractor;
     private final EpubTextExtractor epubExtractor;
+    private final PptxTextExtractor pptxExtractor;
     private final Clock clock;
 
     DocumentTextExtractionService(
@@ -30,6 +31,7 @@ final class DocumentTextExtractionService {
             DocxTextExtractor docxExtractor,
             OdtTextExtractor odtExtractor,
             EpubTextExtractor epubExtractor,
+            PptxTextExtractor pptxExtractor,
             Clock clock) {
         this.originals = Objects.requireNonNull(originals, "originals");
         this.extractor = Objects.requireNonNull(extractor, "extractor");
@@ -38,6 +40,7 @@ final class DocumentTextExtractionService {
         this.docxExtractor = Objects.requireNonNull(docxExtractor, "docxExtractor");
         this.odtExtractor = Objects.requireNonNull(odtExtractor, "odtExtractor");
         this.epubExtractor = Objects.requireNonNull(epubExtractor, "epubExtractor");
+        this.pptxExtractor = Objects.requireNonNull(pptxExtractor, "pptxExtractor");
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
@@ -53,6 +56,7 @@ final class DocumentTextExtractionService {
                         case DOCX -> docxExtractor.extract(input);
                         case ODT -> odtExtractor.extract(input);
                         case EPUB -> epubExtractor.extract(input);
+                        case PPTX -> pptxExtractor.extract(input);
                     };
             return new ExtractedText(
                     document.documentId(), document.processingVersion(), clock.instant(), lines);

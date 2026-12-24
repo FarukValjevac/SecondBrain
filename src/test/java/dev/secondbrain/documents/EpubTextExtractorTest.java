@@ -98,7 +98,7 @@ class EpubTextExtractorTest {
     @Test
     void readsPathsUpToTheMaximumLength() throws IOException {
         var folder = "f".repeat(1_000) + "/";
-        var longest = "a".repeat(EpubTextExtractor.MAXIMUM_PATH_LENGTH - folder.length());
+        var longest = "a".repeat(ArchivePaths.MAXIMUM_LENGTH - folder.length());
         assertThat(lines(bookInFolder(folder, longest))).containsExactly("Text");
         assertFailure(
                 EpubFixtures.zip(bookInFolder(folder, longest + "a")), Reason.EPUB_UNREADABLE);
