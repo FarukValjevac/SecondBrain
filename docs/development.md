@@ -64,7 +64,7 @@ Build and run the packaged application:
 
 ```sh
 ./mvnw verify
-java -jar target/secondbrain-0.1.0-SNAPSHOT.jar
+java -jar target/secondbrain-*.jar
 ```
 
 It serves the same local URL and reads configuration from the working directory, just like the Maven startup command.
@@ -1465,8 +1465,6 @@ Logs stay on the console; no Logstash server or log file is configured. Maven's 
 
 Errors render `templates/error.html` inside the app shell: a status, a short heading, a fixed message and links back to the library and the ask page. Controllers pass their own fixed message through `ErrorPage.of(status, message)`; Spring's errors (unknown pages and anything uncaught) choose a message by status. Exception text and stack traces never reach a page (`server.error.include-message=never`, `include-stacktrace=never`), and clients that do not ask for HTML still get Spring's JSON error. Check with `./mvnw -Dit.test=SecurityHeadersIT verify`.
 
-Dependabot (`.github/dependabot.yml`) opens weekly update pull requests for Maven dependencies (Spring grouped) and the pinned GitHub Actions. `.github/workflows/dependabot-auto-merge.yml` squash-merges them once Verify passes, then starts Verify on `main`, because a merge made with `GITHUB_TOKEN` triggers no push workflow.
-
 ```sh
 curl -i -H 'Host: example.test' http://127.0.0.1:8080/
 curl -i -X POST -H 'Origin: https://example.test' http://127.0.0.1:8080/documents/upload
@@ -1474,6 +1472,14 @@ curl -i -X POST -H 'Origin: https://example.test' http://127.0.0.1:8080/document
 ```
 
 Both curl requests should return `403`.
+
+### Merging and releases
+
+Dependabot (`.github/dependabot.yml`) opens weekly update pull requests for Maven dependencies (Spring grouped) and the pinned GitHub Actions. They merge like every other pull request.
+
+`.github/workflows/auto-merge.yml` squash-merges a pull request into `main` once Verify passes on its latest commit, then starts Verify on `main`, because a merge made with `GITHUB_TOKEN` triggers no push workflow. Keep a pull request as a draft until it is reviewed; marking it ready lets it merge. Pull requests from forks are never merged automatically.
+
+After Verify passes on `main`, its Release job runs `.github/scripts/release.sh`. When the application has changed since the last release, it opens or refreshes the pull request "Release X.Y.Z" from `release/next`, which only changes the version in `pom.xml`. That pull request merges only after the repository owner approves its latest commit. The next Release job then publishes the tag and GitHub release with generated notes. Dependency updates alone raise the patch number; anything else raises the minor number. Creating the pull request needs **Settings > Actions > General > Allow GitHub Actions to create and approve pull requests**.
 
 ### Request correlation
 

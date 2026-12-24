@@ -1,0 +1,66 @@
+# Squash-merge pull requests into main once the "Verify" workflow has passed on their exact head commit.
+# Drafts wait until they are marked ready. The release pull request also waits for the owner's approval.
+# Pull requests from forks are never merged automatically.
+name: Auto-merge
+
+on:
+  workflow_run:
+    workflows: ["Verify"]
+    types: [completed]
+  pull_request:
+    types: [ready_for_review]
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  actions: write
+  checks: read
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: auto-merge-${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha }}
+
+jobs:
+  merge:
+    name: Merge when ready
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch != 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository) ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'pull_request_review' &&
+       github.event.review.state == 'approved' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Squash-merge the pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha }}
+        run: |
+          FOUND=$(gh pr list --base main --state open --limit 100 \
+            --json number,headRefName,headRefOid,isDraft,isCrossRepository \
+            -q '.[] | select(.headRefOid == env.SHA and (.isDraft or .isCrossRepository | not)) | "\(.number) \(.headRefName)"')
+          read -r PR BRANCH <<< "$FOUND"
+          [ -n "$PR" ] || { echo "no open pull request ready to merge at $SHA"; exit 0; }
+
+          if [ "$BRANCH" = "release/next" ]; then
+            APPROVED=$(gh api "repos/$GH_REPO/pulls/$PR/reviews?per_page=100" \
+              --jq '[.[] | select(.user.login == env.OWNER and .commit_id == env.SHA and .state != "COMMENTED")] | last | .state == "APPROVED"')
+            [ "$APPROVED" = "true" ] || { echo "release pull request #$PR waits for approval"; exit 0; }
+          fi
+
+          RUN=$(gh run list --workflow verify.yml --commit "$SHA" --limit 1 --json databaseId -q '.[].databaseId')
+          [ -n "$RUN" ] || { echo "Verify has not started on $SHA"; exit 0; }
+          gh run watch "$RUN" --interval 20 --exit-status > /dev/null
+
+          # The title is enough for the history; descriptions stay on the pull request.
+          gh pr merge "$PR" --squash --body "" --delete-branch --match-head-commit "$SHA"
+          # A push made with GITHUB_TOKEN starts no workflows, so verify the merged main explicitly.
+          gh workflow run verify.yml --ref main
