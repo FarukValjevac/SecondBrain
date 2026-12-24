@@ -56,9 +56,11 @@ jobs:
             [ "$APPROVED" = "true" ] || { echo "release pull request #$PR waits for approval"; exit 0; }
           fi
 
-          # On the release pull request GitHub also lists a run that never starts ("action_required"); skip it.
-          RUN=$(gh run list --workflow verify.yml --commit "$SHA" --limit 20 --json databaseId,conclusion \
-            -q 'map(select(.conclusion != "action_required")) | .[0].databaseId // empty')
+          # GitHub Actions opens the release pull request, so its own Verify run never starts; the one that counts is
+          # the run release.sh dispatches.
+          EVENT=pull_request
+          [ "$BRANCH" != "release/next" ] || EVENT=workflow_dispatch
+          RUN=$(gh run list --workflow verify.yml --commit "$SHA" --event "$EVENT" --limit 1 --json databaseId -q '.[].databaseId')
           [ -n "$RUN" ] || { echo "Verify has not started on $SHA"; exit 0; }
           gh run watch "$RUN" --interval 20 --exit-status > /dev/null
 
