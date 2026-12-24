@@ -44,7 +44,7 @@ git push --quiet --force origin "$branch"
 
 notes=$(mktemp)
 {
-  echo "Approve this pull request to release SecondBrain $next. It then merges and the release is published automatically."
+  echo "Merging this pull request, once it is reviewed and Verify is green, publishes SecondBrain $next. An approval by the owner merges it too."
   echo
   gh api "repos/$GH_REPO/releases/generate-notes" -f tag_name="v$next" -f target_commitish="$GITHUB_SHA" --jq .body
 } > "$notes"

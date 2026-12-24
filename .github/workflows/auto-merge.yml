@@ -1,5 +1,6 @@
 # Squash-merge pull requests into main once the "Verify" workflow has passed on their exact head commit.
-# Drafts wait until they are marked ready. The release pull request also waits for the owner's approval.
+# Drafts wait until they are marked ready. The release pull request also waits for the owner's
+# approval here, unless an agent has reviewed and merged it first.
 # Pull requests from forks are never merged automatically.
 name: Auto-merge
 

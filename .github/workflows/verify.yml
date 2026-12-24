@@ -88,7 +88,7 @@ jobs:
 
   release:
     # Publishes the version in pom.xml when it has no release yet. Otherwise opens or refreshes the
-    # release pull request, which auto-merge.yml merges once the owner approves it.
+    # release pull request, which an agent merges after a review, or auto-merge.yml once the owner approves it.
     name: Release
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: [unit, integration]
