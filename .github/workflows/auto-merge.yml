@@ -56,7 +56,9 @@ jobs:
             [ "$APPROVED" = "true" ] || { echo "release pull request #$PR waits for approval"; exit 0; }
           fi
 
-          RUN=$(gh run list --workflow verify.yml --commit "$SHA" --limit 1 --json databaseId -q '.[].databaseId')
+          # On the release pull request GitHub also lists a run that never starts ("action_required"); skip it.
+          RUN=$(gh run list --workflow verify.yml --commit "$SHA" --limit 20 --json databaseId,conclusion \
+            -q 'map(select(.conclusion != "action_required")) | .[0].databaseId // empty')
           [ -n "$RUN" ] || { echo "Verify has not started on $SHA"; exit 0; }
           gh run watch "$RUN" --interval 20 --exit-status > /dev/null
 
