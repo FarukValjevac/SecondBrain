@@ -108,7 +108,7 @@ The [DevTools reference](https://docs.spring.io/spring-boot/reference/using/devt
 
 ## Uploading documents in the browser
 
-Open the library at [http://127.0.0.1:8080/library](http://127.0.0.1:8080/library), choose one supported file (PDF, Word `.docx`, HTML, Markdown or UTF-8 text) and select **Upload document**. The page displays the supported extensions and configured size limit. A successful submission returns to the library with **Saved and queued** and status **QUEUED**. Validation or storage failures return to the form with a safe error message; select a file again to retry.
+Open the library at [http://127.0.0.1:8080/library](http://127.0.0.1:8080/library), choose one supported file (PDF, Word `.docx`, OpenDocument text `.odt`, HTML, Markdown or UTF-8 text) and select **Upload document**. The page displays the supported extensions and configured size limit. A successful submission returns to the library with **Saved and queued** and status **QUEUED**. Validation or storage failures return to the form with a safe error message; select a file again to retry.
 
 To upload several files, select them together in the file picker or drop them onto the **Add a document** card, then select **Upload document**. Dropping only fills the picker; nothing is sent until you submit. Each file is checked and saved on its own: the library shows **N of M files saved** with one line per file, linking saved documents and giving the reason for each rejected one, so one unsupported or empty file never blocks the others. A single file behaves as before. The JSON endpoint `POST /documents` still takes exactly one file.
 
@@ -183,7 +183,7 @@ The document page has a **Document** card with three views, switched by links (`
 - **Cited passages**: source links in answers, saved chats, summaries and search results open the reading view with the cited line range (`?view=reading&from=12&to=18#line-12`). Those lines are highlighted and scrolled into view, with **Remove highlight** above the text; malformed or very long ranges (over 500 lines) are ignored. The older passage page (`/documents/{id}/passages/{passageId}`) was removed (US-13-06); old bookmarks now show the styled 404 page.
 - **Lines**: the exact extracted lines with line numbers and a page label where a page starts, as used for search and citations.
 
-Word documents have no browser viewer, so they use the reading view and download.
+Word and OpenDocument files have no browser viewer, so they use the reading view and download.
 
 ### Page appearance and form behavior
 
@@ -212,19 +212,20 @@ Rollback, interrupted writes, abandoned-file recovery, and concurrent acceptance
 |---|---|---|
 | `.pdf` | `PDF` | Selectable text per physical page; see [PDF support and limits](#pdf-support-and-limits). |
 | `.docx` | `DOCX` | Body text of `word/document.xml`: one line per paragraph, tabs and line breaks kept. Headers, footers, comments, footnotes, deleted revisions, field codes and images are ignored. |
+| `.odt` | `ODT` | Body text of `content.xml`: one line per paragraph or heading, tabs, line breaks and repeated spaces kept. Text boxes become their own lines. Headers, footers, comments, footnotes and endnotes, tracked deletions and images are ignored. |
 | `.html`, `.htm` | `HTML` | Visible text: scripts, styles and comments are dropped, block elements such as `<p>`, `<li>` and `<h1>` become lines, and named entities (Latin-1 letters such as `&auml;` and `&szlig;`, plus common typography such as `&mdash;` and `&hellip;`) and numeric entities are decoded; unknown names stay literal. |
 | `.md`, `.markdown` | `MARKDOWN` | UTF-8 text, Markdown syntax kept as written. |
 | `.txt`, `.text`, `.log`, `.csv`, `.tsv`, `.json`, `.xml`, `.yaml`, `.yml`, `.toml`, `.ini`, `.rst`, `.tex`, `.sql` and source code (`.java`, `.kt`, `.py`, `.js`, `.ts`, `.c`, `.h`, `.cpp`, `.hpp`, `.cs`, `.go`, `.rs`, `.rb`, `.php`, `.sh`, `.swift`) | `TXT` | UTF-8 text kept exactly, so structure and syntax stay searchable reference text. |
 
-HTML and Word text is rebuilt from markup, so line numbers refer to the extracted text shown on the document page, not to the original file's source lines. Consecutive blank lines collapse to one there. HTML, Markdown and text must be valid UTF-8.
+HTML, Word and OpenDocument text is rebuilt from markup, so line numbers refer to the extracted text shown on the document page, not to the original file's source lines. Consecutive blank lines collapse to one there. HTML, Markdown and text must be valid UTF-8.
 
-Both extractors use only the JDK, with no new dependency. A `.docx` is read as a zip archive: at most 10,000 entries are scanned, and its body may decompress to at most four times the upload limit, so a zip bomb stops early. DTDs and external entities are disabled, so a crafted document cannot expand entities or read local files. Encrypted Word files and legacy `.doc` files are not zip archives and fail with **The Word document is corrupt, encrypted or not a .docx file.** The HTML scan is a single forward pass that stays linear in the input size.
+These extractors use only the JDK, with no new dependency. A `.docx` or `.odt` is read as a zip archive: at most 10,000 entries are scanned, and its body may decompress to at most four times the upload limit, so a zip bomb stops early. DTDs and external entities are disabled, so a crafted document cannot expand entities or read local files. Encrypted Word files and legacy `.doc` files are not zip archives and fail with **The Word document is corrupt, encrypted or not a .docx file.** Corrupt or password-protected `.odt` files fail with **The OpenDocument text file is corrupt, password-protected or not an .odt file.** An `.odt` stores repeated spaces as a number, so at most 1,000,000 of them are written out per document. The HTML scan is a single forward pass that stays linear in the input size.
 
-Legacy `.doc`, spreadsheets (`.xlsx`), presentations (`.pptx`), `.odt`, `.rtf` and `.epub` are rejected at upload. Check with:
+Legacy `.doc`, spreadsheets (`.xlsx`), presentations (`.pptx`), `.rtf` and `.epub` are rejected at upload. Check with:
 
 ```sh
-./mvnw -Dtest=DocxTextExtractorTest,HtmlTextExtractorTest,DocumentUploadPolicyTest test
-./mvnw -Dit.test=ExampleWorkflowIT,DatabaseMigrationIT verify
+./mvnw -Dtest=DocxTextExtractorTest,OdtTextExtractorTest,HtmlTextExtractorTest,DocumentUploadPolicyTest test
+./mvnw -Dit.test=ExampleWorkflowIT,DocumentExtractionIT,DatabaseMigrationIT verify
 ```
 
 ## PDF support and limits
@@ -774,7 +775,7 @@ No demonstration recording exists in this repository. Record one only from dispo
 
 ## Release capabilities and known limitations
 
-Implemented and verified by `./mvnw verify` without live credentials: selectable-text PDF, Word `.docx`, HTML, Markdown and UTF-8 text upload; background extraction, passage preparation and optional embeddings; atomic index activation; whole-library or selected-document search; cited answers with fresh source checks; processing status, manual retry and recoverable deletion; health, metrics, safe logs and optional local tracing.
+Implemented and verified by `./mvnw verify` without live credentials: selectable-text PDF, Word `.docx`, OpenDocument text `.odt`, HTML, Markdown and UTF-8 text upload; background extraction, passage preparation and optional embeddings; atomic index activation; whole-library or selected-document search; cited answers with fresh source checks; processing status, manual retry and recoverable deletion; health, metrics, safe logs and optional local tracing.
 
 Known limitations:
 
@@ -785,7 +786,7 @@ Known limitations:
 - Passage text, queries and bounded evidence are sent to Cloudflare when those features are enabled. Originals and stored content remain local.
 - Exact vector search scans eligible vectors; it is not tuned for large libraries. Quality was measured only on a small synthetic corpus, once, on a hosted model whose revision is not pinned.
 - A valid citation shows which passage was supplied, not that the claim is true. Review the excerpt.
-- Encrypted PDFs, legacy `.doc`, spreadsheets, presentations, other formats, and files over the configured limits are rejected. Word extraction reads body text only.
+- Encrypted PDFs, legacy `.doc`, spreadsheets, presentations, other formats, and files over the configured limits are rejected. Word and OpenDocument extraction reads body text only.
 - The event failure matrix, telemetry privacy and exporter-failure checks run in the required integration tests; telemetry backends are optional.
 - A separate developer has not yet reproduced this walkthrough from a fresh checkout.
 
@@ -1278,7 +1279,7 @@ To check unsupported-extension rejection despite the browser's file-picker filte
 curl -i -F 'file=@notes.txt;filename=notes.exe' http://127.0.0.1:8080/documents
 ```
 
-Expected: HTTP `400` with code `UNSUPPORTED_TYPE` and message `Supported formats are PDF, Word (.docx), HTML, Markdown and UTF-8 text files such as .txt, .csv and .json.`
+Expected: HTTP `400` with code `UNSUPPORTED_TYPE` and message `Supported formats are PDF, Word (.docx), OpenDocument text (.odt), HTML, Markdown and UTF-8 text files such as .txt, .csv and .json.`
 
 To associate acceptance with a known request, supply a canonical UUID in `X-Correlation-ID`; otherwise the application generates one. The accepted ID is returned in the response header and persisted in the durable event. Disabling durable events with `secondbrain.events.enabled=false` also disables the upload endpoint; disabling only worker polling still permits uploads to be durably queued.
 

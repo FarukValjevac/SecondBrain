@@ -18,6 +18,7 @@ final class DocumentTextExtractionService {
     private final PdfTextExtractor pdfExtractor;
     private final HtmlTextExtractor htmlExtractor;
     private final DocxTextExtractor docxExtractor;
+    private final OdtTextExtractor odtExtractor;
     private final Clock clock;
 
     DocumentTextExtractionService(
@@ -26,12 +27,14 @@ final class DocumentTextExtractionService {
             PdfTextExtractor pdfExtractor,
             HtmlTextExtractor htmlExtractor,
             DocxTextExtractor docxExtractor,
+            OdtTextExtractor odtExtractor,
             Clock clock) {
         this.originals = Objects.requireNonNull(originals, "originals");
         this.extractor = Objects.requireNonNull(extractor, "extractor");
         this.pdfExtractor = Objects.requireNonNull(pdfExtractor, "pdfExtractor");
         this.htmlExtractor = Objects.requireNonNull(htmlExtractor, "htmlExtractor");
         this.docxExtractor = Objects.requireNonNull(docxExtractor, "docxExtractor");
+        this.odtExtractor = Objects.requireNonNull(odtExtractor, "odtExtractor");
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
@@ -45,6 +48,7 @@ final class DocumentTextExtractionService {
                         case PDF -> extractPdfLines(input);
                         case HTML -> htmlExtractor.extract(input);
                         case DOCX -> docxExtractor.extract(input);
+                        case ODT -> odtExtractor.extract(input);
                     };
             return new ExtractedText(
                     document.documentId(), document.processingVersion(), clock.instant(), lines);

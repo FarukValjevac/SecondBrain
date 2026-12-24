@@ -6,5 +6,6 @@ enum DocumentType {
     MARKDOWN,
     PDF,
     HTML,
-    DOCX
+    DOCX,
+    ODT
 }

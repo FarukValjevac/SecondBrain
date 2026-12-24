@@ -38,6 +38,9 @@ final class TextExtractionException extends RuntimeException {
         DOCX_UNREADABLE(
                 "The Word document is corrupt, encrypted or not a .docx file. Save it as .docx and"
                         + " upload it again."),
+        ODT_UNREADABLE(
+                "The OpenDocument text file is corrupt, password-protected or not an .odt file."
+                        + " Save it as .odt without a password and upload it again."),
         OCR_UNAVAILABLE(
                 "This PDF is a scan and needs text recognition. Install Tesseract with"
                         + " \"brew install tesseract tesseract-lang\", then select Retry processing."),

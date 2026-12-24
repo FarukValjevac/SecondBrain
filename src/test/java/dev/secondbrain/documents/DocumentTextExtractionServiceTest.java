@@ -53,6 +53,7 @@ class DocumentTextExtractionServiceTest {
                         new PdfTextExtractor(1024, CLOCK),
                         new HtmlTextExtractor(new Utf8TextExtractor(1024 * 1024)),
                         new DocxTextExtractor(1024 * 1024),
+                        new OdtTextExtractor(1024 * 1024),
                         CLOCK);
 
         var text = service.extract(document);
@@ -81,6 +82,7 @@ class DocumentTextExtractionServiceTest {
                         new PdfTextExtractor(1024, CLOCK),
                         new HtmlTextExtractor(new Utf8TextExtractor(1024 * 1024)),
                         new DocxTextExtractor(1024 * 1024),
+                        new OdtTextExtractor(1024 * 1024),
                         CLOCK);
 
         assertThatThrownBy(() -> service.extract(document))
@@ -103,6 +105,7 @@ class DocumentTextExtractionServiceTest {
                         new PdfTextExtractor(1024, CLOCK),
                         new HtmlTextExtractor(new Utf8TextExtractor(1024 * 1024)),
                         new DocxTextExtractor(1024 * 1024),
+                        new OdtTextExtractor(1024 * 1024),
                         CLOCK);
 
         assertThatThrownBy(() -> service.extract(document))
@@ -136,6 +139,7 @@ class DocumentTextExtractionServiceTest {
                         new PdfTextExtractor(1024, CLOCK),
                         new HtmlTextExtractor(new Utf8TextExtractor(1024 * 1024)),
                         new DocxTextExtractor(1024 * 1024),
+                        new OdtTextExtractor(1024 * 1024),
                         CLOCK);
 
         if (invalid) {
@@ -167,6 +171,7 @@ class DocumentTextExtractionServiceTest {
                         new PdfTextExtractor(1024, CLOCK),
                         new HtmlTextExtractor(new Utf8TextExtractor(1024 * 1024)),
                         new DocxTextExtractor(1024 * 1024),
+                        new OdtTextExtractor(1024 * 1024),
                         CLOCK);
 
         assertThatThrownBy(() -> service.extract(document))
@@ -193,6 +198,7 @@ class DocumentTextExtractionServiceTest {
                         new PdfTextExtractor(1024 * 1024, CLOCK),
                         new HtmlTextExtractor(new Utf8TextExtractor(1024 * 1024)),
                         new DocxTextExtractor(1024 * 1024),
+                        new OdtTextExtractor(1024 * 1024),
                         CLOCK);
 
         var text = service.extract(document);
@@ -214,6 +220,26 @@ class DocumentTextExtractionServiceTest {
     }
 
     @Test
+    void routesStoredOdtBytesThroughItsExtractor() throws IOException {
+        var store = store();
+        var document =
+                storeDocument(
+                        store, OdtFixtures.document("<text:p>Note</text:p>"), DocumentType.ODT);
+        var service =
+                new DocumentTextExtractionService(
+                        store,
+                        new Utf8TextExtractor(1024),
+                        new PdfTextExtractor(1024, CLOCK),
+                        new HtmlTextExtractor(new Utf8TextExtractor(1024)),
+                        new DocxTextExtractor(1024),
+                        new OdtTextExtractor(1024),
+                        CLOCK);
+
+        assertThat(service.extract(document).lines())
+                .containsExactly(new ExtractedText.Line(1, "Note"));
+    }
+
+    @Test
     void normalizesPdfLineSeparatorsWithoutLosingBlankPagesOrTrailingLines() throws IOException {
         var pdf = mock(PdfTextExtractor.class);
         var store = store();
@@ -231,6 +257,7 @@ class DocumentTextExtractionServiceTest {
                         pdf,
                         new HtmlTextExtractor(new Utf8TextExtractor(1024)),
                         new DocxTextExtractor(1024),
+                        new OdtTextExtractor(1024),
                         CLOCK);
 
         assertThat(service.extract(document).lines())
@@ -261,6 +288,7 @@ class DocumentTextExtractionServiceTest {
                         pdf,
                         new HtmlTextExtractor(new Utf8TextExtractor(1024)),
                         new DocxTextExtractor(1024),
+                        new OdtTextExtractor(1024),
                         CLOCK);
 
         if (overflow) {
@@ -292,6 +320,7 @@ class DocumentTextExtractionServiceTest {
                                                 pdf,
                                                 new HtmlTextExtractor(new Utf8TextExtractor(1024)),
                                                 new DocxTextExtractor(1024),
+                                                new OdtTextExtractor(1024),
                                                 CLOCK)
                                         .extract(document))
                 .isInstanceOfSatisfying(
@@ -333,6 +362,7 @@ class DocumentTextExtractionServiceTest {
                         pdf,
                         new HtmlTextExtractor(new Utf8TextExtractor(1024)),
                         new DocxTextExtractor(1024),
+                        new OdtTextExtractor(1024),
                         CLOCK);
 
         assertThatThrownBy(() -> service.extract(document))
@@ -346,7 +376,7 @@ class DocumentTextExtractionServiceTest {
 
     private OriginalFileStore store() {
         return new OriginalFileStore(
-                temporaryDirectory.toString(), new DocumentUploadPolicy(DataSize.ofBytes(1024)));
+                temporaryDirectory.toString(), new DocumentUploadPolicy(DataSize.ofBytes(4096)));
     }
 
     private static DocumentMetadata storeDocument(
