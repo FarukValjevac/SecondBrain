@@ -179,16 +179,16 @@
         <path d="M28 6v10h8M20 24h10M20 31h10"/>
       </svg>
       <h2 id="upload-title">Add a document</h2>
-      <p>Upload a PDF, Word, PowerPoint (.pptx), OpenDocument text (.odt), EPUB (.epub), HTML, Markdown or text file. Your original is stored privately.</p>
+      <p>Upload a PDF, Word, PowerPoint (.pptx), Excel (.xlsx), OpenDocument text (.odt), EPUB (.epub), HTML, Markdown or text file. Your original is stored privately.</p>
       <form method="post" enctype="multipart/form-data" action="/documents/upload" th:action="@{/documents/upload}">
         <label for="document-file">Choose files</label>
         <p id="upload-help" class="upload-help">
-          Supported formats: .pdf, .docx, .pptx, .odt, .epub, .html, .md and UTF-8 text such as .txt, .csv, .json, .xml, .yaml, .log and source code.
-          Scanned PDFs are read with text recognition on this computer; encrypted PDFs and legacy .doc files are unsupported.
+          Supported formats: .pdf, .docx, .pptx, .xlsx, .odt, .epub, .html, .md and UTF-8 text such as .txt, .csv, .json, .xml, .yaml, .log and source code.
+          Scanned PDFs are read with text recognition on this computer; encrypted PDFs and legacy .doc, .ppt and .xls files are unsupported.
           Select up to <span th:text="${maximumFilesPerUpload}">10</span> files, or drop them here.
           Maximum file size: <span th:text="${maximumUploadSize}">10MB</span>.
         </p>
-        <input type="file" id="document-file" name="file" accept=".pdf,.docx,.pptx,.odt,.epub,.html,.htm,.md,.markdown,.txt,.text,.log,.csv,.tsv,.json,.xml,.yaml,.yml,.toml,.ini,.rst,.tex,.sql,.java,.kt,.py,.js,.ts,.c,.h,.cpp,.hpp,.cs,.go,.rs,.rb,.php,.sh,.swift" aria-describedby="upload-help" multiple required>
+        <input type="file" id="document-file" name="file" accept=".pdf,.docx,.pptx,.xlsx,.odt,.epub,.html,.htm,.md,.markdown,.txt,.text,.log,.csv,.tsv,.json,.xml,.yaml,.yml,.toml,.ini,.rst,.tex,.sql,.java,.kt,.py,.js,.ts,.c,.h,.cpp,.hpp,.cs,.go,.rs,.rb,.php,.sh,.swift" aria-describedby="upload-help" multiple required>
         <p class="upload-selection" aria-live="polite"></p>
         <th:block th:if="${folderTree != null and !folderTree.isEmpty()}">
           <label for="upload-folder">Save to folder</label>

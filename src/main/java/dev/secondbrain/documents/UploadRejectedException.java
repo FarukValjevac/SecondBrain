@@ -26,7 +26,7 @@ public final class UploadRejectedException extends RuntimeException {
         EMPTY_FILE("The selected file is empty."),
         FILE_TOO_LARGE("The file exceeds the configured upload size limit."),
         UNSUPPORTED_TYPE(
-                "Supported formats are PDF, Word (.docx), PowerPoint (.pptx), OpenDocument text (.odt), EPUB (.epub), HTML, Markdown and UTF-8 text files such as .txt, .csv and .json.");
+                "Supported formats are PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), OpenDocument text (.odt), EPUB (.epub), HTML, Markdown and UTF-8 text files such as .txt, .csv and .json.");
 
         private final String message;
 

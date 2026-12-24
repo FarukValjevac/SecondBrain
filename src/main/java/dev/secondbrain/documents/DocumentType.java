@@ -9,5 +9,6 @@ enum DocumentType {
     DOCX,
     ODT,
     EPUB,
-    PPTX
+    PPTX,
+    XLSX
 }

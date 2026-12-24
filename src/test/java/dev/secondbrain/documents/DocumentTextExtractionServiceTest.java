@@ -56,6 +56,7 @@ class DocumentTextExtractionServiceTest {
                         new OdtTextExtractor(1024 * 1024),
                         new EpubTextExtractor(1024 * 1024),
                         new PptxTextExtractor(1024 * 1024),
+                        new XlsxTextExtractor(1024 * 1024),
                         CLOCK);
 
         var text = service.extract(document);
@@ -87,6 +88,7 @@ class DocumentTextExtractionServiceTest {
                         new OdtTextExtractor(1024 * 1024),
                         new EpubTextExtractor(1024 * 1024),
                         new PptxTextExtractor(1024 * 1024),
+                        new XlsxTextExtractor(1024 * 1024),
                         CLOCK);
 
         assertThatThrownBy(() -> service.extract(document))
@@ -112,6 +114,7 @@ class DocumentTextExtractionServiceTest {
                         new OdtTextExtractor(1024 * 1024),
                         new EpubTextExtractor(1024 * 1024),
                         new PptxTextExtractor(1024 * 1024),
+                        new XlsxTextExtractor(1024 * 1024),
                         CLOCK);
 
         assertThatThrownBy(() -> service.extract(document))
@@ -148,6 +151,7 @@ class DocumentTextExtractionServiceTest {
                         new OdtTextExtractor(1024 * 1024),
                         new EpubTextExtractor(1024 * 1024),
                         new PptxTextExtractor(1024 * 1024),
+                        new XlsxTextExtractor(1024 * 1024),
                         CLOCK);
 
         if (invalid) {
@@ -182,6 +186,7 @@ class DocumentTextExtractionServiceTest {
                         new OdtTextExtractor(1024 * 1024),
                         new EpubTextExtractor(1024 * 1024),
                         new PptxTextExtractor(1024 * 1024),
+                        new XlsxTextExtractor(1024 * 1024),
                         CLOCK);
 
         assertThatThrownBy(() -> service.extract(document))
@@ -211,6 +216,7 @@ class DocumentTextExtractionServiceTest {
                         new OdtTextExtractor(1024 * 1024),
                         new EpubTextExtractor(1024 * 1024),
                         new PptxTextExtractor(1024 * 1024),
+                        new XlsxTextExtractor(1024 * 1024),
                         CLOCK);
 
         var text = service.extract(document);
@@ -247,6 +253,7 @@ class DocumentTextExtractionServiceTest {
                         new OdtTextExtractor(1024),
                         new EpubTextExtractor(1024),
                         new PptxTextExtractor(1024),
+                        new XlsxTextExtractor(1024),
                         CLOCK);
 
         assertThat(service.extract(document).lines())
@@ -267,6 +274,7 @@ class DocumentTextExtractionServiceTest {
                         new OdtTextExtractor(1024),
                         new EpubTextExtractor(4096),
                         new PptxTextExtractor(4096),
+                        new XlsxTextExtractor(4096),
                         CLOCK);
 
         assertThat(service.extract(document).lines())
@@ -291,11 +299,39 @@ class DocumentTextExtractionServiceTest {
                         new OdtTextExtractor(1024),
                         new EpubTextExtractor(1024),
                         new PptxTextExtractor(4096),
+                        new XlsxTextExtractor(4096),
                         CLOCK);
 
         assertThat(service.extract(document).lines())
                 .containsExactly(
                         new ExtractedText.Line(1, "Slide 1"), new ExtractedText.Line(2, "Note"));
+    }
+
+    @Test
+    void routesStoredXlsxBytesThroughItsExtractor() throws IOException {
+        var store = store();
+        var document =
+                storeDocument(
+                        store,
+                        XlsxFixtures.workbook(XlsxFixtures.row(XlsxFixtures.inline("Note"))),
+                        DocumentType.XLSX);
+        var service =
+                new DocumentTextExtractionService(
+                        store,
+                        new Utf8TextExtractor(1024),
+                        new PdfTextExtractor(1024, CLOCK),
+                        new HtmlTextExtractor(new Utf8TextExtractor(1024)),
+                        new DocxTextExtractor(1024),
+                        new OdtTextExtractor(1024),
+                        new EpubTextExtractor(1024),
+                        new PptxTextExtractor(1024),
+                        new XlsxTextExtractor(4096),
+                        CLOCK);
+
+        assertThat(service.extract(document).lines())
+                .containsExactly(
+                        new ExtractedText.Line(1, "Sheet: Sheet1"),
+                        new ExtractedText.Line(2, "Note"));
     }
 
     @Test
@@ -319,6 +355,7 @@ class DocumentTextExtractionServiceTest {
                         new OdtTextExtractor(1024),
                         new EpubTextExtractor(1024),
                         new PptxTextExtractor(1024),
+                        new XlsxTextExtractor(1024),
                         CLOCK);
 
         assertThat(service.extract(document).lines())
@@ -352,6 +389,7 @@ class DocumentTextExtractionServiceTest {
                         new OdtTextExtractor(1024),
                         new EpubTextExtractor(1024),
                         new PptxTextExtractor(1024),
+                        new XlsxTextExtractor(1024),
                         CLOCK);
 
         if (overflow) {
@@ -386,6 +424,7 @@ class DocumentTextExtractionServiceTest {
                                                 new OdtTextExtractor(1024),
                                                 new EpubTextExtractor(1024),
                                                 new PptxTextExtractor(1024),
+                                                new XlsxTextExtractor(1024),
                                                 CLOCK)
                                         .extract(document))
                 .isInstanceOfSatisfying(
@@ -430,6 +469,7 @@ class DocumentTextExtractionServiceTest {
                         new OdtTextExtractor(1024),
                         new EpubTextExtractor(1024),
                         new PptxTextExtractor(1024),
+                        new XlsxTextExtractor(1024),
                         CLOCK);
 
         assertThatThrownBy(() -> service.extract(document))

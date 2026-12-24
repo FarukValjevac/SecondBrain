@@ -28,10 +28,6 @@ final class PptxTextExtractor {
             Set.of(
                     "http://schemas.openxmlformats.org/presentationml/2006/main",
                     "http://purl.oclc.org/ooxml/presentationml/main");
-    private static final Set<String> RELATIONSHIP_REFERENCE =
-            Set.of(
-                    "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
-                    "http://purl.oclc.org/ooxml/officeDocument/relationships");
     private static final Set<String> DRAWING =
             Set.of(
                     "http://schemas.openxmlformats.org/drawingml/2006/main",
@@ -86,23 +82,13 @@ final class PptxTextExtractor {
             if ((++events & 0xFFF) == 0) TextLines.checkInterruption();
             // The sections of a presentation list its slides again, in a namespace of their own.
             if (reader.next() != XMLStreamConstants.START_ELEMENT
-                    || !isElement(reader, PRESENTATION_XML, "sldId")) continue;
+                    || !ZippedXmlReader.isElement(reader, PRESENTATION_XML, "sldId")) continue;
             // More slides than an archive may have entries cannot all exist.
             if (slides.size() == ZippedEntries.MAXIMUM_ENTRIES)
                 throw new TextExtractionException(Reason.PPTX_UNREADABLE);
-            slides.add(relationshipIdentifier(reader));
+            slides.add(OfficeRelationships.identifier(reader));
         }
         return slides;
-    }
-
-    /** Null when the slide has none; it cannot be found then. */
-    private static String relationshipIdentifier(XMLStreamReader slide) {
-        // The plain "id" beside it is another number.
-        for (var namespace : RELATIONSHIP_REFERENCE) {
-            var identifier = slide.getAttributeValue(namespace, "id");
-            if (identifier != null) return identifier;
-        }
-        return null;
     }
 
     /** Appends one line per paragraph with text and tells whether there was any. */
@@ -118,12 +104,12 @@ final class PptxTextExtractor {
             var event = reader.next();
             if (event == XMLStreamConstants.START_ELEMENT) {
                 if (skippedDepth > 0 || isFallback(reader)) skippedDepth++;
-                else if (isElement(reader, DRAWING, "t")) inText = true;
-                else if (isElement(reader, DRAWING, "br")) text.append('\n');
+                else if (ZippedXmlReader.isElement(reader, DRAWING, "t")) inText = true;
+                else if (ZippedXmlReader.isElement(reader, DRAWING, "br")) text.append('\n');
             } else if (event == XMLStreamConstants.END_ELEMENT) {
                 if (skippedDepth > 0) skippedDepth--;
-                else if (isElement(reader, DRAWING, "t")) inText = false;
-                else if (isElement(reader, DRAWING, "p")) {
+                else if (ZippedXmlReader.isElement(reader, DRAWING, "t")) inText = false;
+                else if (ZippedXmlReader.isElement(reader, DRAWING, "p")) {
                     if (isBlank(text, paragraphStart)) text.setLength(paragraphStart);
                     else text.append('\n');
                     paragraphStart = text.length();
@@ -141,13 +127,6 @@ final class PptxTextExtractor {
     private static boolean isFallback(XMLStreamReader reader) {
         return reader.getLocalName().equals("Fallback")
                 && COMPATIBILITY.equals(reader.getNamespaceURI());
-    }
-
-    private static boolean isElement(XMLStreamReader reader, Set<String> namespaces, String name) {
-        var namespace = reader.getNamespaceURI();
-        return reader.getLocalName().equals(name)
-                && namespace != null
-                && namespaces.contains(namespace);
     }
 
     private static boolean isBlank(CharSequence text, int start) {

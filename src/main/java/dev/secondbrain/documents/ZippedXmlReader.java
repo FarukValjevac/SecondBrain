@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.zip.ZipException;
 
@@ -41,11 +42,17 @@ final class ZippedXmlReader {
         if (maximumContentBytes < 1)
             throw new IllegalArgumentException("Maximum document content size must be positive");
         this.maximumContentBytes = maximumContentBytes;
-        xml = XMLInputFactory.newFactory();
+        xml = XMLInputFactory.newDefaultFactory();
         xml.setProperty(XMLInputFactory.SUPPORT_DTD, false);
         xml.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
         xml.setProperty(XMLInputFactory.IS_NAMESPACE_AWARE, true);
         xml.setProperty(XMLInputFactory.IS_COALESCING, true);
+        // The JDK counts escaped characters such as &amp; as entities and allows 100,000 per file,
+        // too few for a large spreadsheet. Without DTDs there are no others, and none is longer
+        // than its escape, so the size of the content is limit enough.
+        var maximumEscapes = (int) Math.min(Integer.MAX_VALUE, maximumContentBytes);
+        xml.setProperty("jdk.xml.maxGeneralEntitySizeLimit", maximumEscapes);
+        xml.setProperty("jdk.xml.totalEntitySizeLimit", maximumEscapes);
     }
 
     /**
@@ -92,6 +99,14 @@ final class ZippedXmlReader {
     /** Parses the content of one collected entry. */
     <T> T parse(byte[] content, XmlParser<T> parser) {
         return read(() -> parse(new ByteArrayInputStream(content), parser));
+    }
+
+    /** Whether the reader is at an element of this name in one of the namespaces. */
+    static boolean isElement(XMLStreamReader reader, Set<String> namespaces, String name) {
+        var namespace = reader.getNamespaceURI();
+        return reader.getLocalName().equals(name)
+                && namespace != null
+                && namespaces.contains(namespace);
     }
 
     private <T> T parse(InputStream content, XmlParser<T> parser) throws XMLStreamException {
