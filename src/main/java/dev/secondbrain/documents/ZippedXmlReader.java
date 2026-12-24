@@ -82,6 +82,13 @@ final class ZippedXmlReader {
                 });
     }
 
+    /** The content of a collected entry that the document cannot do without. */
+    byte[] entry(Map<String, byte[]> entries, String name) {
+        var content = entries.get(name);
+        if (content == null) throw new TextExtractionException(unreadable);
+        return content;
+    }
+
     /** Parses the content of one collected entry. */
     <T> T parse(byte[] content, XmlParser<T> parser) {
         return read(() -> parse(new ByteArrayInputStream(content), parser));

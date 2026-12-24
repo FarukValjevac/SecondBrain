@@ -359,6 +359,7 @@ class DocumentConfiguration {
                 new DocxTextExtractor(4 * uploadPolicy.maximumUploadBytes()),
                 new OdtTextExtractor(4 * uploadPolicy.maximumUploadBytes()),
                 new EpubTextExtractor(4 * uploadPolicy.maximumUploadBytes()),
+                new PptxTextExtractor(4 * uploadPolicy.maximumUploadBytes()),
                 clock);
     }
 

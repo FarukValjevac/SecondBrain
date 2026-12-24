@@ -7,7 +7,6 @@ import java.net.URLDecoder;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -31,12 +30,6 @@ final class EpubTextExtractor {
             Set.of("application/xhtml+xml", "text/html", "text/x-oeb1-document");
 
     /**
-     * Far longer than real books need. The package file's folder is part of the path of every
-     * chapter, so a long one would multiply the work and memory by the number of chapters.
-     */
-    static final int MAXIMUM_PATH_LENGTH = 1_024;
-
-    /**
      * Files that never hold a chapter. Which entries do is only known once the package file has
      * been read, and that may come last, so everything else is kept.
      */
@@ -56,12 +49,13 @@ final class EpubTextExtractor {
         var entries = book.entries(input, EpubTextExtractor::mayBeNeeded);
         if (entries.containsKey(ENCRYPTION))
             throw new TextExtractionException(Reason.EPUB_ENCRYPTED);
-        var packagePath = book.parse(entry(entries, CONTAINER), EpubTextExtractor::packagePath);
-        var contents = book.parse(entry(entries, packagePath), EpubTextExtractor::contents);
+        var packagePath =
+                book.parse(book.entry(entries, CONTAINER), EpubTextExtractor::packagePath);
+        var contents = book.parse(book.entry(entries, packagePath), EpubTextExtractor::contents);
         var text = new StringBuilder();
         for (var chapter : chapterPaths(packagePath, contents)) {
             TextLines.checkInterruption();
-            text.append(HtmlTextExtractor.visibleXhtmlText(decode(entry(entries, chapter))));
+            text.append(HtmlTextExtractor.visibleXhtmlText(decode(book.entry(entries, chapter))));
             // Ends the last line and leaves a blank one before the next chapter.
             text.append("\n\n");
         }
@@ -71,12 +65,6 @@ final class EpubTextExtractor {
     private static boolean mayBeNeeded(String name) {
         var extension = name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
         return !MEDIA_EXTENSIONS.contains(extension);
-    }
-
-    private static byte[] entry(Map<String, byte[]> entries, String path) {
-        var content = entries.get(path);
-        if (content == null) throw new TextExtractionException(Reason.EPUB_UNREADABLE);
-        return content;
     }
 
     /** The path of the first package file; a book rarely has another rendition. */
@@ -141,17 +129,8 @@ final class EpubTextExtractor {
     /** The archive path of a link in the package file, which is relative to that file's folder. */
     private static String resolve(String folder, String href) {
         var link = percentDecoded(href.split("[#?]", 2)[0]);
-        if (folder.length() + link.length() > MAXIMUM_PATH_LENGTH)
-            throw new TextExtractionException(Reason.EPUB_UNREADABLE);
-        var path = new ArrayDeque<String>();
-        for (var segment : (link.startsWith("/") ? link : folder + link).split("/")) {
-            if (segment.isEmpty() || segment.equals(".")) continue;
-            if (!segment.equals("..")) path.addLast(segment);
-            else if (path.pollLast() == null)
-                // The link leaves the archive.
-                throw new TextExtractionException(Reason.EPUB_UNREADABLE);
-        }
-        return String.join("/", path);
+        return ArchivePaths.resolve(folder, link)
+                .orElseThrow(() -> new TextExtractionException(Reason.EPUB_UNREADABLE));
     }
 
     private static String percentDecoded(String link) {

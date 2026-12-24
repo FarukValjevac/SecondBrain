@@ -48,6 +48,7 @@ final class DocumentUploadPolicy {
             case "docx" -> DocumentType.DOCX;
             case "odt" -> DocumentType.ODT;
             case "epub" -> DocumentType.EPUB;
+            case "pptx" -> DocumentType.PPTX;
             default -> throw new UploadRejectedException(Reason.UNSUPPORTED_TYPE);
         };
     }

@@ -22,6 +22,7 @@ class DocumentUploadPolicyTest {
         assertThat(policy.validate("report.DOCX", 1)).isEqualTo(DocumentType.DOCX);
         assertThat(policy.validate("report.ODT", 1)).isEqualTo(DocumentType.ODT);
         assertThat(policy.validate("book.EPUB", 1)).isEqualTo(DocumentType.EPUB);
+        assertThat(policy.validate("slides.PPTX", 1)).isEqualTo(DocumentType.PPTX);
         assertThat(policy.validate("page.html", 1)).isEqualTo(DocumentType.HTML);
         assertThat(policy.validate("page.htm", 1)).isEqualTo(DocumentType.HTML);
     }
@@ -43,7 +44,8 @@ class DocumentUploadPolicyTest {
         // Legacy binary Word and spreadsheets have no extractor.
         assertRejected("notes.doc", 1, Reason.UNSUPPORTED_TYPE);
         assertRejected("table.xlsx", 1, Reason.UNSUPPORTED_TYPE);
-        assertThat(Reason.UNSUPPORTED_TYPE.message()).contains("Word (.docx)", ".odt", ".epub");
+        assertThat(Reason.UNSUPPORTED_TYPE.message())
+                .contains("Word (.docx)", ".odt", ".epub", ".pptx");
     }
 
     @Test
