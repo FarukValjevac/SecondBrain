@@ -41,6 +41,11 @@ final class TextExtractionException extends RuntimeException {
         ODT_UNREADABLE(
                 "The OpenDocument text file is corrupt, password-protected or not an .odt file."
                         + " Save it as .odt without a password and upload it again."),
+        EPUB_UNREADABLE(
+                "The EPUB book is corrupt, incomplete or not an .epub file. Export it as .epub"
+                        + " again and upload it."),
+        EPUB_ENCRYPTED(
+                "The EPUB book is copy-protected (DRM). Upload a copy without copy protection."),
         OCR_UNAVAILABLE(
                 "This PDF is a scan and needs text recognition. Install Tesseract with"
                         + " \"brew install tesseract tesseract-lang\", then select Retry processing."),

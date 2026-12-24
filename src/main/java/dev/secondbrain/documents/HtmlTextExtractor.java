@@ -10,7 +10,8 @@ import java.util.Set;
 
 /**
  * Reads the visible text of a UTF-8 HTML page. A single forward scan keeps the work linear in the
- * input size; scripts, styles and comments are dropped and block elements become line breaks.
+ * input size; scripts, styles and comments are dropped and block elements become line breaks. XHTML
+ * chapters of a book follow the same rules with the syntax of XML.
  */
 final class HtmlTextExtractor {
     private static final Set<String> HIDDEN = Set.of("script", "style", "template", "noscript");
@@ -74,9 +75,25 @@ final class HtmlTextExtractor {
     }
 
     static String visibleText(CharSequence html) {
+        return visibleText(html, false);
+    }
+
+    /**
+     * XML differs from HTML where it matters for the text: any element can close itself, a tag may
+     * hold '>' in a quoted value, a document type may hold declarations, and there are CDATA
+     * sections and processing instructions. The title in the head of a chapter is left out: readers
+     * never show it, and it is often just a file name.
+     */
+    static String visibleXhtmlText(CharSequence xhtml) {
+        return visibleText(xhtml, true);
+    }
+
+    private static String visibleText(CharSequence html, boolean xml) {
         var text = new StringBuilder(html.length());
         var length = html.length();
         var index = 0;
+        var nextClose = -1;
+        var inHead = false;
         while (index < length) {
             if ((index & 0xFFF) == 0) TextLines.checkInterruption();
             var character = html.charAt(index);
@@ -93,7 +110,19 @@ final class HtmlTextExtractor {
                 index = after(html, index + 4, "-->");
                 continue;
             }
-            var close = indexOf(html, index + 1, '>');
+            if (xml && startsWith(html, index, "<![cdata[")) {
+                var end = after(html, index + 9, "]]>");
+                text.append(html, index + 9, startsWith(html, end - 3, "]]>") ? end - 3 : end);
+                index = end;
+                continue;
+            }
+            if (xml && startsWith(html, index, "<?")) {
+                index = after(html, index + 2, "?>");
+                continue;
+            }
+            // Kept while it lies ahead, so many '<' before one '>' do not each search for it.
+            if (nextClose <= index) nextClose = indexOf(html, index + 1, '>');
+            var close = xml ? quotedTagEnd(html, index + 1, nextClose) : nextClose;
             if (close < 0) {
                 // No tag ever closes; the rest is plain text. Avoids rescanning per '<'.
                 text.append(html, index, length);
@@ -105,8 +134,18 @@ final class HtmlTextExtractor {
                 index++;
                 continue;
             }
+            if (xml && startsWith(html, index, "<!doctype")) {
+                var declarations = indexOf(html, index, close, '[');
+                index = declarations < 0 ? close + 1 : documentTypeEnd(html, declarations + 1);
+                continue;
+            }
             var closing = html.charAt(index + 1) == '/';
-            if (!closing && HIDDEN.contains(name)) {
+            var selfClosed = xml && html.charAt(close - 1) == '/';
+            // An HTML chapter may leave out the end tag of its head.
+            if (name.equals("head")) inHead = !closing && !selfClosed;
+            else if (name.equals("body")) inHead = false;
+            var hidden = HIDDEN.contains(name) || xml && inHead && name.equals("title");
+            if (!closing && !selfClosed && hidden) {
                 index = after(html, close + 1, "</" + name);
                 index = index >= length ? length : Math.max(index, indexOf(html, index, '>') + 1);
                 continue;
@@ -116,6 +155,41 @@ final class HtmlTextExtractor {
             index = close + 1;
         }
         return text.toString();
+    }
+
+    /** The '>' that ends a tag, past any in quoted values; the next one if the tag is malformed. */
+    private static int quotedTagEnd(CharSequence html, int start, int nextClose) {
+        var quote = '\0';
+        // XML allows no '<' inside a tag, which also keeps the search within this tag.
+        for (var index = start; index < html.length() && html.charAt(index) != '<'; index++) {
+            var character = html.charAt(index);
+            if (quote != '\0') {
+                if (character == quote) quote = '\0';
+            } else if (character == '>') return index;
+            else if (character == '"' || character == '\'') quote = character;
+        }
+        return nextClose;
+    }
+
+    /**
+     * Index just past a document type, from the start of the declarations in its brackets. Quoted
+     * values, comments and processing instructions in there may hold brackets of their own.
+     */
+    private static int documentTypeEnd(CharSequence html, int start) {
+        var index = start;
+        while (index < html.length()) {
+            var character = html.charAt(index);
+            if (character == ']') {
+                var close = indexOf(html, index, '>');
+                return close < 0 ? html.length() : close + 1;
+            }
+            if (character == '"' || character == '\'')
+                index = after(html, index + 1, String.valueOf(character));
+            else if (startsWith(html, index, "<!--")) index = after(html, index + 4, "-->");
+            else if (startsWith(html, index, "<?")) index = after(html, index + 2, "?>");
+            else index++;
+        }
+        return html.length();
     }
 
     /** Lower-case element name, or empty when this '<' does not start a tag. */
@@ -129,8 +203,9 @@ final class HtmlTextExtractor {
     }
 
     private static int entity(CharSequence html, int start, StringBuilder text) {
-        var end = indexOf(html, start + 1, ';');
-        if (end < 0 || end - start > 10) {
+        // Names are short; searching further for each '&' would not stay linear.
+        var end = indexOf(html, start + 1, Math.min(html.length(), start + 11), ';');
+        if (end < 0) {
             text.append('&');
             return start + 1;
         }
@@ -236,8 +311,11 @@ final class HtmlTextExtractor {
     }
 
     private static int indexOf(CharSequence html, int from, char wanted) {
-        for (var index = from; index < html.length(); index++)
-            if (html.charAt(index) == wanted) return index;
+        return indexOf(html, from, html.length(), wanted);
+    }
+
+    private static int indexOf(CharSequence html, int from, int to, char wanted) {
+        for (var index = from; index < to; index++) if (html.charAt(index) == wanted) return index;
         return -1;
     }
 }

@@ -47,6 +47,7 @@ final class DocumentUploadPolicy {
             case "html", "htm" -> DocumentType.HTML;
             case "docx" -> DocumentType.DOCX;
             case "odt" -> DocumentType.ODT;
+            case "epub" -> DocumentType.EPUB;
             default -> throw new UploadRejectedException(Reason.UNSUPPORTED_TYPE);
         };
     }

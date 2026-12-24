@@ -354,10 +354,11 @@ class DocumentConfiguration {
                                 java.time.Duration.ofSeconds(15)),
                         clock),
                 new HtmlTextExtractor(text),
-                // Word and ODT compress their XML well; allow a decompressed body larger than the
-                // upload.
+                // Zipped formats compress their XML well; allow decompressed content larger than
+                // the upload.
                 new DocxTextExtractor(4 * uploadPolicy.maximumUploadBytes()),
                 new OdtTextExtractor(4 * uploadPolicy.maximumUploadBytes()),
+                new EpubTextExtractor(4 * uploadPolicy.maximumUploadBytes()),
                 clock);
     }
 

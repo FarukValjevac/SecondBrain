@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.secondbrain.documents.TextExtractionException.Reason;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
@@ -71,6 +73,79 @@ class HtmlTextExtractorTest {
         var started = System.nanoTime();
         assertThat(HtmlTextExtractor.visibleText(html)).hasSize(200_000);
         assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(2));
+    }
+
+    @Test
+    void manyAngleBracketsBeforeOneTagEndAndManyAmpersandsStayLinear() {
+        var brackets = "<".repeat(2_000_000) + "p>";
+        var ampersands = "&".repeat(2_000_000);
+        var quotes = "<a \"".repeat(500_000) + ">";
+        var started = System.nanoTime();
+        assertThat(HtmlTextExtractor.visibleText(brackets)).hasSize(2_000_000);
+        assertThat(HtmlTextExtractor.visibleXhtmlText(brackets)).hasSize(2_000_000);
+        assertThat(HtmlTextExtractor.visibleText(ampersands)).isEqualTo(ampersands);
+        assertThat(HtmlTextExtractor.visibleXhtmlText(quotes)).isEmpty();
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(5));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"script", "style", "template", "noscript"})
+    void onlyXhtmlLetsAHiddenElementCloseItself(String name) {
+        var page = "Before<" + name + " title=\"a > b\" />After<" + name + ">x</" + name + ">!";
+        assertThat(HtmlTextExtractor.visibleXhtmlText(page)).isEqualTo("BeforeAfter!");
+        assertThat(HtmlTextExtractor.visibleText(page)).isEqualTo("Before!");
+    }
+
+    @Test
+    void xhtmlReadsCdataAsTextAndDropsProcessingInstructions() {
+        assertThat(
+                        HtmlTextExtractor.visibleXhtmlText(
+                                "<?xml version=\"1.0\"?><b>1 <![CDATA[< 2 > &amp; ]]></b>end"
+                                        + "<style><![CDATA[p > a {}]]></style><![CDATA[]]>"))
+                .isEqualTo("1 < 2 > &amp; end");
+        assertThat(HtmlTextExtractor.visibleXhtmlText("A<![CDATA[ > B")).isEqualTo("A > B");
+    }
+
+    @Test
+    void xhtmlTagsMayHoldAnAngleBracketInAQuotedValue() {
+        assertThat(HtmlTextExtractor.visibleXhtmlText("A<img alt='x > \"y'/>B")).isEqualTo("AB");
+        // A quote that never ends does not hide the text behind the tag.
+        assertThat(HtmlTextExtractor.visibleXhtmlText("<b title=\"x>Kept</b>")).isEqualTo("Kept");
+    }
+
+    @Test
+    void onlyXhtmlLeavesOutTheTitleOfTheHead() {
+        var page = "<head><title>ch1</title></head><body><svg><title>Map</title></svg>A</body>";
+        assertThat(HtmlTextExtractor.visibleXhtmlText(page)).isEqualTo("\nMap\nA");
+        assertThat(HtmlTextExtractor.visibleText(page)).isEqualTo("\nch1\n\nMap\nA");
+        // HTML chapters may leave out the end of the head.
+        assertThat(
+                        HtmlTextExtractor.visibleXhtmlText(
+                                "<head><title>ch1</title><body><title>Map</title>"))
+                .isEqualTo("\nMap\n");
+        assertThat(HtmlTextExtractor.visibleXhtmlText("<head><title/></head>A")).endsWith("A");
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "<!DOCTYPE html>",
+                "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.1//EN\" \"xhtml11.dtd\">",
+                "<!DOCTYPE html []>",
+                "<!doctype html PUBLIC \"a\" \"b\" [<!ENTITY D \"&#8212;\"> %x; ] >",
+                "<!DOCTYPE html [<!ENTITY a ']>'><!-- it's ]> --><?p it's ]> ?><!ENTITY b \"'\">]>"
+            })
+    void xhtmlSkipsTheWholeDocumentType(String documentType) {
+        assertThat(HtmlTextExtractor.visibleXhtmlText(documentType + "A [1]> 'B'"))
+                .isEqualTo("A [1]> 'B'");
+    }
+
+    @Test
+    void manyDocumentTypesStayLinear() {
+        var started = System.nanoTime();
+        for (var part : new String[] {"<!DOCTYPE", "<!DOCTYPE [", "<!DOCTYPE [>", "<!DOCTYPE []"})
+            HtmlTextExtractor.visibleXhtmlText(part.repeat(200_000));
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(5));
     }
 
     @Test
