@@ -80,7 +80,9 @@ final class HtmlTextExtractor {
 
     /**
      * XML differs from HTML where it matters for the text: any element can close itself, a tag may
-     * hold '>' in a quoted value, and there are CDATA sections and processing instructions.
+     * hold '>' in a quoted value, a document type may hold declarations, and there are CDATA
+     * sections and processing instructions. The title in the head of a chapter is left out: readers
+     * never show it, and it is often just a file name.
      */
     static String visibleXhtmlText(CharSequence xhtml) {
         return visibleText(xhtml, true);
@@ -91,6 +93,7 @@ final class HtmlTextExtractor {
         var length = html.length();
         var index = 0;
         var nextClose = -1;
+        var inHead = false;
         while (index < length) {
             if ((index & 0xFFF) == 0) TextLines.checkInterruption();
             var character = html.charAt(index);
@@ -131,9 +134,18 @@ final class HtmlTextExtractor {
                 index++;
                 continue;
             }
+            if (xml && startsWith(html, index, "<!doctype")) {
+                var declarations = indexOf(html, index, close, '[');
+                index = declarations < 0 ? close + 1 : documentTypeEnd(html, declarations + 1);
+                continue;
+            }
             var closing = html.charAt(index + 1) == '/';
             var selfClosed = xml && html.charAt(close - 1) == '/';
-            if (!closing && !selfClosed && HIDDEN.contains(name)) {
+            // An HTML chapter may leave out the end tag of its head.
+            if (name.equals("head")) inHead = !closing && !selfClosed;
+            else if (name.equals("body")) inHead = false;
+            var hidden = HIDDEN.contains(name) || xml && inHead && name.equals("title");
+            if (!closing && !selfClosed && hidden) {
                 index = after(html, close + 1, "</" + name);
                 index = index >= length ? length : Math.max(index, indexOf(html, index, '>') + 1);
                 continue;
@@ -157,6 +169,27 @@ final class HtmlTextExtractor {
             else if (character == '"' || character == '\'') quote = character;
         }
         return nextClose;
+    }
+
+    /**
+     * Index just past a document type, from the start of the declarations in its brackets. Quoted
+     * values, comments and processing instructions in there may hold brackets of their own.
+     */
+    private static int documentTypeEnd(CharSequence html, int start) {
+        var index = start;
+        while (index < html.length()) {
+            var character = html.charAt(index);
+            if (character == ']') {
+                var close = indexOf(html, index, '>');
+                return close < 0 ? html.length() : close + 1;
+            }
+            if (character == '"' || character == '\'')
+                index = after(html, index + 1, String.valueOf(character));
+            else if (startsWith(html, index, "<!--")) index = after(html, index + 4, "-->");
+            else if (startsWith(html, index, "<?")) index = after(html, index + 2, "?>");
+            else index++;
+        }
+        return html.length();
     }
 
     /** Lower-case element name, or empty when this '<' does not start a tag. */

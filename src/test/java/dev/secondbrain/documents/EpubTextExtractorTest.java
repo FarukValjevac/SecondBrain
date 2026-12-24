@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -91,6 +92,43 @@ class EpubTextExtractorTest {
                 EpubFixtures.entries(
                         item("a", "a.xhtml") + item("b", href), reference("a") + reference("b"));
         entries.put("OEBPS/a.xhtml", chapter("Private notes"));
+        assertFailure(EpubFixtures.zip(entries), Reason.EPUB_UNREADABLE);
+    }
+
+    @Test
+    void readsPathsUpToTheMaximumLength() throws IOException {
+        var folder = "f".repeat(1_000) + "/";
+        var longest = "a".repeat(EpubTextExtractor.MAXIMUM_PATH_LENGTH - folder.length());
+        assertThat(lines(bookInFolder(folder, longest))).containsExactly("Text");
+        assertFailure(
+                EpubFixtures.zip(bookInFolder(folder, longest + "a")), Reason.EPUB_UNREADABLE);
+    }
+
+    @Test
+    void aLongPackagePathDoesNotMultiplyTheWorkPerChapter() throws IOException {
+        var manifest = new StringBuilder();
+        var spine = new StringBuilder();
+        for (var index = 0; index < 5_000; index++) {
+            manifest.append(item("c" + index, index + ".xhtml"));
+            spine.append(reference("c" + index));
+        }
+        var path = "./".repeat(32_000) + "content.opf";
+        var book =
+                EpubFixtures.zip(
+                        Map.of(
+                                EpubFixtures.CONTAINER,
+                                EpubFixtures.containerXml(path),
+                                path,
+                                EpubFixtures.packageXml(manifest.toString(), spine.toString())));
+        var started = System.nanoTime();
+        assertFailure(book, Reason.EPUB_UNREADABLE);
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(2));
+    }
+
+    @Test
+    void rejectsALongLinkEvenWhenItsChapterExists() throws IOException {
+        var entries = EpubFixtures.entries(item("a", "./".repeat(1_000) + "a"), reference("a"));
+        entries.put("OEBPS/a", chapter("Text"));
         assertFailure(EpubFixtures.zip(entries), Reason.EPUB_UNREADABLE);
     }
 
@@ -189,6 +227,14 @@ class EpubTextExtractorTest {
     }
 
     @Test
+    void leavesOutTheDocumentTypeAndTheTitleOfAChapter() throws IOException {
+        var page =
+                "<!DOCTYPE html [<!ENTITY D \"&#8212;\">]><html><head><title>ch001.xhtml</title>"
+                        + "</head><body><h1>One</h1></body></html>";
+        assertThat(text(bookOf(page.getBytes(StandardCharsets.UTF_8)))).containsExactly("One");
+    }
+
+    @Test
     void readsUtf8WithAByteOrderMarkAndRejectsOtherEncodings() throws IOException {
         var marked = ("\uFEFF" + chapter("Café")).getBytes(StandardCharsets.UTF_8);
         assertThat(text(bookOf(marked))).containsExactly("Café");
@@ -233,6 +279,16 @@ class EpubTextExtractorTest {
                 };
         extractor.extract(input);
         assertThat(closed[0]).isFalse();
+    }
+
+    private static Map<String, String> bookInFolder(String folder, String chapter) {
+        return Map.of(
+                EpubFixtures.CONTAINER,
+                EpubFixtures.containerXml(folder + "book.opf"),
+                folder + "book.opf",
+                EpubFixtures.packageXml(item("a", chapter), reference("a")),
+                folder + chapter,
+                chapter("Text"));
     }
 
     private static byte[] bookOf(byte[] chapter) throws IOException {

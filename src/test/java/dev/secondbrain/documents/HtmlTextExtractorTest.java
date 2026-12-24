@@ -114,6 +114,41 @@ class HtmlTextExtractorTest {
     }
 
     @Test
+    void onlyXhtmlLeavesOutTheTitleOfTheHead() {
+        var page = "<head><title>ch1</title></head><body><svg><title>Map</title></svg>A</body>";
+        assertThat(HtmlTextExtractor.visibleXhtmlText(page)).isEqualTo("\nMap\nA");
+        assertThat(HtmlTextExtractor.visibleText(page)).isEqualTo("\nch1\n\nMap\nA");
+        // HTML chapters may leave out the end of the head.
+        assertThat(
+                        HtmlTextExtractor.visibleXhtmlText(
+                                "<head><title>ch1</title><body><title>Map</title>"))
+                .isEqualTo("\nMap\n");
+        assertThat(HtmlTextExtractor.visibleXhtmlText("<head><title/></head>A")).endsWith("A");
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "<!DOCTYPE html>",
+                "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.1//EN\" \"xhtml11.dtd\">",
+                "<!DOCTYPE html []>",
+                "<!doctype html PUBLIC \"a\" \"b\" [<!ENTITY D \"&#8212;\"> %x; ] >",
+                "<!DOCTYPE html [<!ENTITY a ']>'><!-- it's ]> --><?p it's ]> ?><!ENTITY b \"'\">]>"
+            })
+    void xhtmlSkipsTheWholeDocumentType(String documentType) {
+        assertThat(HtmlTextExtractor.visibleXhtmlText(documentType + "A [1]> 'B'"))
+                .isEqualTo("A [1]> 'B'");
+    }
+
+    @Test
+    void manyDocumentTypesStayLinear() {
+        var started = System.nanoTime();
+        for (var part : new String[] {"<!DOCTYPE", "<!DOCTYPE [", "<!DOCTYPE [>", "<!DOCTYPE []"})
+            HtmlTextExtractor.visibleXhtmlText(part.repeat(200_000));
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(5));
+    }
+
+    @Test
     void usesTheTextUploadRulesForEncodingAndEmptyPages() {
         assertThatThrownBy(
                         () ->
