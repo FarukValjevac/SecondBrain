@@ -60,6 +60,7 @@ jobs:
           [ -n "$RUN" ] || { echo "Verify has not started on $SHA"; exit 0; }
           gh run watch "$RUN" --interval 20 --exit-status > /dev/null
 
-          gh pr merge "$PR" --squash --delete-branch --match-head-commit "$SHA"
+          # The title is enough for the history; descriptions stay on the pull request.
+          gh pr merge "$PR" --squash --body "" --delete-branch --match-head-commit "$SHA"
           # A push made with GITHUB_TOKEN starts no workflows, so verify the merged main explicitly.
           gh workflow run verify.yml --ref main
