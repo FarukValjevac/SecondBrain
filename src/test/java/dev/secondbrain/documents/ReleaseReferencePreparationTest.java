@@ -79,6 +79,7 @@ class ReleaseReferencePreparationTest {
                                     new HtmlTextExtractor(new Utf8TextExtractor(65_536)),
                                     new DocxTextExtractor(65_536),
                                     new OdtTextExtractor(65_536),
+                                    new EpubTextExtractor(65_536),
                                     clock)
                             .extract(metadata);
             var version = new IndexingVersion(id, 1, 1, AT);

@@ -21,6 +21,7 @@ public final class OriginalDocumentService {
         PDF,
         DOCX,
         ODT,
+        EPUB,
         HTML,
         MARKDOWN,
         TEXT
@@ -71,6 +72,7 @@ public final class OriginalDocumentService {
                     case PDF -> Kind.PDF;
                     case DOCX -> Kind.DOCX;
                     case ODT -> Kind.ODT;
+                    case EPUB -> Kind.EPUB;
                     case HTML -> Kind.HTML;
                     case MARKDOWN -> Kind.MARKDOWN;
                     case TXT -> Kind.TEXT;

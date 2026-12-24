@@ -11,6 +11,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -59,6 +60,21 @@ class DocxTextExtractorTest {
                             TextExtractionException.class,
                             failure ->
                                     assertThat(failure.reason()).isEqualTo(Reason.DOCX_UNREADABLE));
+    }
+
+    @Test
+    void rejectsAFileCutOffAtAnyPointWithAFixedReason() throws IOException {
+        var docx = DocxFixtures.paragraphs("Private notes");
+        // The archive directory follows the body and is not needed to read it.
+        var end = new String(docx, StandardCharsets.ISO_8859_1).indexOf("PK\u0001\u0002") - 32;
+        for (var length = 1; length < end; length++) {
+            var cutOff = new ByteArrayInputStream(Arrays.copyOf(docx, length));
+            assertThatThrownBy(() -> extractor.extract(cutOff))
+                    .isInstanceOfSatisfying(
+                            TextExtractionException.class,
+                            failure ->
+                                    assertThat(failure.reason()).isEqualTo(Reason.DOCX_UNREADABLE));
+        }
     }
 
     @Test

@@ -19,14 +19,13 @@ final class DocxTextExtractor {
     private final ZippedXmlReader document;
 
     DocxTextExtractor(long maximumBodyBytes) {
-        document =
-                new ZippedXmlReader("word/document.xml", maximumBodyBytes, Reason.DOCX_UNREADABLE);
+        document = new ZippedXmlReader(maximumBodyBytes, Reason.DOCX_UNREADABLE);
     }
 
     /** The caller owns the input stream; it is not closed here. */
     List<ExtractedText.Line> extract(InputStream input) {
         // Encrypted and legacy Word files are not zip archives, so they fail as unreadable.
-        return document.lines(input, DocxTextExtractor::body);
+        return document.lines(input, "word/document.xml", DocxTextExtractor::body);
     }
 
     private static CharSequence body(XMLStreamReader reader) throws XMLStreamException {

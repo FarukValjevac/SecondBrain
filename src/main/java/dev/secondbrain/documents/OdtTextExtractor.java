@@ -2,7 +2,6 @@ package dev.secondbrain.documents;
 
 import dev.secondbrain.documents.TextExtractionException.Reason;
 
-import java.io.EOFException;
 import java.io.InputStream;
 import java.util.ArrayDeque;
 import java.util.List;
@@ -27,19 +26,12 @@ final class OdtTextExtractor {
     private final ZippedXmlReader content;
 
     OdtTextExtractor(long maximumContentBytes) {
-        content = new ZippedXmlReader("content.xml", maximumContentBytes, Reason.ODT_UNREADABLE);
+        content = new ZippedXmlReader(maximumContentBytes, Reason.ODT_UNREADABLE);
     }
 
     /** The caller owns the input stream; it is not closed here. */
     List<ExtractedText.Line> extract(InputStream input) {
-        try {
-            return content.lines(input, reader -> new Body().read(reader));
-        } catch (TextExtractionException failure) {
-            // The file ended inside an entry before content.xml: it is cut off, not unavailable.
-            if (failure.getCause() instanceof EOFException)
-                throw new TextExtractionException(Reason.ODT_UNREADABLE, failure);
-            throw failure;
-        }
+        return content.lines(input, "content.xml", reader -> new Body().read(reader));
     }
 
     /** The text of one document while its XML is read. */

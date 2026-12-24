@@ -7,5 +7,6 @@ enum DocumentType {
     PDF,
     HTML,
     DOCX,
-    ODT
+    ODT,
+    EPUB
 }

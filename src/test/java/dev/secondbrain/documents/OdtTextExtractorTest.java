@@ -112,6 +112,16 @@ class OdtTextExtractorTest {
     }
 
     @Test
+    void ignoresTheTitleAndDescriptionOfAShapeButKeepsItsText() throws IOException {
+        assertThat(
+                        lines(
+                                "<text:p>Around <draw:custom-shape><svg:title>Title</svg:title>"
+                                        + "<svg:desc>Description</svg:desc><text:p>Shape</text:p>"
+                                        + "</draw:custom-shape>it</text:p>"))
+                .containsExactly("Shape", "Around it");
+    }
+
+    @Test
     void matchesNamespacesInsteadOfPrefixes() throws IOException {
         var xml =
                 "<o:document-content xmlns:o=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\""

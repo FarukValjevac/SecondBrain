@@ -497,6 +497,45 @@ class DocumentExtractionIT {
         }
     }
 
+    @Test
+    void storesEpubTextAndItsFixedFailures() throws Exception {
+        try (var context = start(true, true, true)) {
+            var readable =
+                    upload(
+                            context,
+                            "book.epub",
+                            EpubFixtures.book("<p>One</p>", "<p>Two</p>"),
+                            UUID.randomUUID());
+            var corrupt = upload(context, "corrupt.epub", new byte[] {7}, UUID.randomUUID());
+            var protectedBook =
+                    upload(
+                            context,
+                            "protected.epub",
+                            EpubFixtures.zip(Map.of("META-INF/encryption.xml", "<encryption/>")),
+                            UUID.randomUUID());
+            var inspection = context.getBean(DocumentInspectionService.class);
+            awaitState(context, readable, "COMPLETED");
+            assertThat(inspection.find(readable).orElseThrow().lines())
+                    .containsExactly(
+                            new DocumentInspectionService.Line(1, "One"),
+                            new DocumentInspectionService.Line(2, ""),
+                            new DocumentInspectionService.Line(3, "Two"));
+            assertThat(
+                            context.getBean(OriginalDocumentService.class)
+                                    .find(readable)
+                                    .orElseThrow()
+                                    .kind())
+                    .isEqualTo(OriginalDocumentService.Kind.EPUB);
+            awaitState(context, corrupt, "FAILED");
+            assertThat(inspection.find(corrupt).orElseThrow().message())
+                    .isEqualTo(TextExtractionException.Reason.EPUB_UNREADABLE.message());
+            awaitState(context, protectedBook, "FAILED");
+            assertThat(inspection.find(protectedBook).orElseThrow().message())
+                    .isEqualTo(TextExtractionException.Reason.EPUB_ENCRYPTED.message());
+            assertNoText(context, protectedBook);
+        }
+    }
+
     private static boolean retry(ConfigurableApplicationContext context, UUID id) {
         var processing = context.getBean(DocumentProcessingService.class);
         var option = processing.read(java.util.Set.of(id)).get(id).retry().orElseThrow();
@@ -634,6 +673,7 @@ class DocumentExtractionIT {
                                             new Utf8TextExtractor(policy.maximumUploadBytes())),
                                     new DocxTextExtractor(policy.maximumUploadBytes()),
                                     new OdtTextExtractor(policy.maximumUploadBytes()),
+                                    new EpubTextExtractor(policy.maximumUploadBytes()),
                                     clock));
             doAnswer(
                             invocation -> {
