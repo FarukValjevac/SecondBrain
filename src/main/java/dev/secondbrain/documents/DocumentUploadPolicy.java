@@ -46,6 +46,7 @@ final class DocumentUploadPolicy {
             case "pdf" -> DocumentType.PDF;
             case "html", "htm" -> DocumentType.HTML;
             case "docx" -> DocumentType.DOCX;
+            case "odt" -> DocumentType.ODT;
             default -> throw new UploadRejectedException(Reason.UNSUPPORTED_TYPE);
         };
     }

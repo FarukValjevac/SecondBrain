@@ -20,6 +20,7 @@ public final class OriginalDocumentService {
     public enum Kind {
         PDF,
         DOCX,
+        ODT,
         HTML,
         MARKDOWN,
         TEXT
@@ -69,6 +70,7 @@ public final class OriginalDocumentService {
                 switch (metadata.documentType()) {
                     case PDF -> Kind.PDF;
                     case DOCX -> Kind.DOCX;
+                    case ODT -> Kind.ODT;
                     case HTML -> Kind.HTML;
                     case MARKDOWN -> Kind.MARKDOWN;
                     case TXT -> Kind.TEXT;

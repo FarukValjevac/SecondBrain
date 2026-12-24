@@ -43,6 +43,7 @@ import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.zip.ZipEntry;
 
 class DocumentExtractionIT {
     private static final TestDatabase POSTGRES = TestDatabase.create();
@@ -462,6 +463,40 @@ class DocumentExtractionIT {
         }
     }
 
+    @Test
+    void storesOdtTextAndItsFixedFailure() throws Exception {
+        try (var context = start(true, true, true)) {
+            var readable =
+                    upload(
+                            context,
+                            "study.odt",
+                            OdtFixtures.document("<text:h>Plan</text:h><text:p>Review</text:p>"),
+                            UUID.randomUUID());
+            var encrypted =
+                    upload(
+                            context,
+                            "private.odt",
+                            OdtFixtures.zip("content.xml", new byte[] {7, 1, 9}, ZipEntry.STORED),
+                            UUID.randomUUID());
+            var inspection = context.getBean(DocumentInspectionService.class);
+            awaitState(context, readable, "COMPLETED");
+            assertThat(inspection.find(readable).orElseThrow().lines())
+                    .containsExactly(
+                            new DocumentInspectionService.Line(1, "Plan"),
+                            new DocumentInspectionService.Line(2, "Review"));
+            assertThat(
+                            context.getBean(OriginalDocumentService.class)
+                                    .find(readable)
+                                    .orElseThrow()
+                                    .kind())
+                    .isEqualTo(OriginalDocumentService.Kind.ODT);
+            awaitState(context, encrypted, "FAILED");
+            assertThat(inspection.find(encrypted).orElseThrow().message())
+                    .isEqualTo(TextExtractionException.Reason.ODT_UNREADABLE.message());
+            assertNoText(context, encrypted);
+        }
+    }
+
     private static boolean retry(ConfigurableApplicationContext context, UUID id) {
         var processing = context.getBean(DocumentProcessingService.class);
         var option = processing.read(java.util.Set.of(id)).get(id).retry().orElseThrow();
@@ -598,6 +633,7 @@ class DocumentExtractionIT {
                                     new HtmlTextExtractor(
                                             new Utf8TextExtractor(policy.maximumUploadBytes())),
                                     new DocxTextExtractor(policy.maximumUploadBytes()),
+                                    new OdtTextExtractor(policy.maximumUploadBytes()),
                                     clock));
             doAnswer(
                             invocation -> {
