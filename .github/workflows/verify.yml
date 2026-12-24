@@ -85,3 +85,29 @@ jobs:
           name: integration-test-reports
           path: target/failsafe-reports/
           retention-days: 7
+
+  release:
+    # Publishes the version in pom.xml when it has no release yet. Otherwise opens or refreshes the
+    # release pull request, which auto-merge.yml merges once the owner approves it.
+    name: Release
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [unit, integration]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out source
+        # Keeps its credentials: the script below pushes the release branch.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Publish the release or prepare its pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+        run: .github/scripts/release.sh
